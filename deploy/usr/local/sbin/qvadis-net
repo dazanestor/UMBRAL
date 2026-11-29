@@ -16,7 +16,7 @@ TRIES=15
 . /usr/local/sbin/qvadis-apply-verify.sh
 
 cur_ip()  { ip -4 -o addr show "$IF" 2>/dev/null | awk '{print $4}' | head -1; }
-cur_gw()  { ip -4 route show default dev "$IF" 2>/dev/null | awk '/default/{print $3; exit}'; }
+cur_gw()  { qv_gw_ip "$IF"; }
 cur_dns() { grep -hoP '^nameserver \K\S+' /run/systemd/resolve/resolv.conf /etc/resolv.conf 2>/dev/null | head -2 | tr '\n' ' '; }
 
 apply() { networkctl reload >/dev/null 2>&1; networkctl reconfigure "$IF" >/dev/null 2>&1; }
@@ -65,10 +65,7 @@ EOF
 }
 
 # dhcp y static reconfiguran la red con verificacion y revert: una sola a la vez
-# Y no se pueden cortar a medias: si quien llama se cansa de esperar, sudo reenvia SIGTERM y la configuracion mala
-# se quedaria puesta sin revertir (la placa solo tiene WiFi). trap '' = ignorar hasta terminar.
-case "${1:-}" in dhcp|static) exec 9>/run/qvadis-net.lock; flock -n 9 || { echo "ERR busy"; exit 3; }
-  trap '' HUP INT TERM PIPE;; esac
+case "${1:-}" in dhcp|static) qv_lock_uncut /run/qvadis-red.lock;; esac
 
 case "${1:-}" in
   show)

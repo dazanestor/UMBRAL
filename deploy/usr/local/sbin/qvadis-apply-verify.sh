@@ -29,13 +29,17 @@ qv_apply_verify_or_revert() {
   return 1
 }
 
-# Puerta de enlace de la ruta por defecto + ping a ella. Compartido por qvadis-net (verify(),
-# limitado a su interfaz) y qvadis-ota (health_ok(), la ruta por defecto del sistema): antes cada
-# uno reimplementaba su propio "ip route show default | awk ... && ping".
-#   qv_gw_ping_ok [interfaz] [timeout_ping_segundos]
-# Sin interfaz, usa la ruta por defecto global (cualquier interfaz).
+# Para los subcomandos que cambian la red: uno a la vez (candado $1; "ERR busy" y salida 3 si esta cogido) y sin
+# cortarse a medias. Si quien llama se cansa de esperar, sudo reenvia SIGTERM y la configuracion mala se quedaria
+# puesta sin revertir (la placa solo tiene WiFi): trap '' = ignorar hasta terminar.
+qv_lock_uncut() { exec 9>"$1"; flock -n 9 || { echo "ERR busy"; exit 3; }; trap '' HUP INT TERM PIPE; }
+
+# Puerta de enlace de la ruta por defecto (de una interfaz, o global sin argumento)
+qv_gw_ip() { ip -4 route show default ${1:+dev "$1"} 2>/dev/null | awk '/default/{print $3; exit}'; }
+
+# qv_gw_ping_ok [interfaz] [timeout_ping_segundos]: hay puerta de enlace y responde al ping
 qv_gw_ping_ok() {
-  local ifc="${1:-}" w="${2:-1}" gw
-  gw=$(ip -4 route show default ${ifc:+dev "$ifc"} 2>/dev/null | awk '/default/{print $3; exit}')
-  [ -n "$gw" ] && ping -c1 -W"$w" "$gw" >/dev/null 2>&1
+  local gw
+  gw=$(qv_gw_ip "${1:-}")
+  [ -n "$gw" ] && ping -c1 -W"${2:-1}" "$gw" >/dev/null 2>&1
 }

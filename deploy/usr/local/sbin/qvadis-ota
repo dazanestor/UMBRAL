@@ -153,11 +153,11 @@ apply_overlay(){ local src="$1" d rc
 
 # Los moviles emparejados y el PIN viven en cada slot. sync_pairing ORIGEN DESTINO modo  (dirs var/lib/qvadis)
 #   copy:   antes de arrancar el otro slot: se le pasan los actuales (y sus ficheros de Asterisk).
-#   revoke: al volver de un slot de prueba: solo se QUITAN los moviles que alli ya no estan (no se importa
-#           nada mas de un slot que ha podido fallar) y, si cambia, se borran los ficheros de Asterisk caducados.
+#   revoke: al volver de un slot de prueba: solo se QUITAN los moviles que alli constan como desvinculados
+#           ("revoked": hashes de token; no se deduce de una lista vacia ni se importan moviles de ese slot) y, si cambia, se borran los ficheros de Asterisk caducados.
 # Los directorios son de pi y esto corre como root: no se siguen enlaces simbolicos.
 sync_pairing(){ python3 -I - "$1" "$2" "$3" 2>>"$LOG" <<'PY'
-import json, os, sys
+import hashlib, json, os, sys
 sdir, ddir, mode = sys.argv[1:4]
 CONFS = ('pjsip_mobiles.conf', 'globals.conf')
 def read(p):
@@ -184,14 +184,16 @@ except FileNotFoundError:
     other = dict(cur)
 changed = False
 if mode == 'copy':
-    for k in ('mobiles', 'pin'):
+    for k in ('mobiles', 'pin', 'revoked'):
         if k in cur:
             other[k] = cur[k]
 else:
-    if 'mobiles' in cur and 'mobiles' in other:
-        alive = {m.get('token') for m in cur['mobiles']}
-        kept = [m for m in other['mobiles'] if m.get('token') in alive]
-        changed = kept != other['mobiles']; other['mobiles'] = kept
+    gone = set(cur.get('revoked') or [])
+    if gone and 'mobiles' in other:
+        kept = [m for m in other['mobiles'] if hashlib.sha256(str(m.get('token', '')).encode()).hexdigest() not in gone]
+        if kept != other['mobiles']:
+            changed = True; other['mobiles'] = kept
+            other['revoked'] = sorted(gone | set(other.get('revoked') or []))[-50:]
     pin = str(cur.get('pin', ''))
     if len(pin) == 4 and pin.isdigit() and pin != '1234' and pin != other.get('pin'):
         other['pin'] = pin; changed = True
@@ -213,23 +215,19 @@ STATE=/var/lib/qvadis
 sync_slot(){ local slot="$1" way="$2" dev out rc; dev=$(dev_of "$slot"); mkdir -p "$MNT"; mountpoint -q "$MNT" && umount "$MNT"
   mount "$dev" "$MNT" 2>>"$LOG" || return 1
   if [ "$way" = push ]; then sync_pairing "$STATE" "$MNT$STATE" copy; rc=$?
-  elif [ "$way" = push-revoke ]; then sync_pairing "$STATE" "$MNT$STATE" revoke >/dev/null; rc=$?
   else out=$(sync_pairing "$MNT$STATE" "$STATE" revoke); rc=$?
     # el manager de ESTE slot ya esta en marcha: que relea y regenere la config de Asterisk
     [ "$out" = cambiado ] && { systemctl reload qvadis-manager 2>>"$LOG" || systemctl try-restart qvadis-manager 2>>"$LOG"; }
   fi
   sync; umount "$MNT"; return $rc; }
 
-drop_p1bak(){ rm -f "$P1BAK" /var/lib/qvadis/p1-backup.tgz; }   # la segunda ruta: la de la version anterior
+drop_p1bak(){ rm -f "$P1BAK"; }
 # Restaura p1 desde la copia (solo si es un fichero de root). 0 = restaurada, 1 = fallo, 2 = no hay copia
-restore_p1(){ local f
-  for f in "$P1BAK" /var/lib/qvadis/p1-backup.tgz; do   # la segunda ruta: copias hechas por la version anterior
-    { [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %u "$f")" = 0 ]; } || continue
-    log "restaurando p1 desde $f"
-    tar -xzf "$f" -C "$BOOT" 2>>"$LOG" || return 1
-    sync; drop_p1bak; return 0
-  done
-  return 2; }
+restore_p1(){
+  { [ -f "$P1BAK" ] && [ ! -L "$P1BAK" ] && [ "$(stat -c %u "$P1BAK")" = 0 ]; } || return 2
+  log "restaurando p1 desde $P1BAK"
+  tar -xzf "$P1BAK" -C "$BOOT" 2>>"$LOG" || return 1
+  sync; drop_p1bak; }
 
 # No se empieza otra operacion con una a medias: pisaria la copia buena de p1 o borraria la marca para restaurarla
 nada_pendiente(){
@@ -308,6 +306,10 @@ cmd_os_upgrade(){ nada_pendiente || return 1; ensure_cmdfiles; local src ver ove
   rm -rf "$src"; echo "$osver" > "$MNT/etc/qvadis-os-version"; finalize "$ver" os; }
 abort_os(){ log "$1; restaurando p1 y abortando"; restore_p1 && rm -f "$P1DIRTY"; sync; umount "$MNT" 2>/dev/null; rm -rf "$2"; }
 
+# Lo que queda tras dejar un slot como predeterminado: finish_promotion <version> <app|os>
+finish_promotion(){ echo "$1" > "$VERSION_FILE"; rm -f "$PENDING" "$P1DIRTY"; sync
+  drop_p1bak; [ "$2" != os ] || sync_modules_to_other; }
+
 cmd_confirm(){ local rc
   [ -s "$PENDING" ] || rm -f "$PENDING"   # vacia por un corte al escribirla: manda la marca de p1
   if [ ! -f "$PENDING" ]; then
@@ -321,22 +323,19 @@ cmd_confirm(){ local rc
   read -r pend_puuid pend_ver pend_kind < "$PENDING"; cur=$(cur_puuid)
   if [ "$cur" = "$pend_puuid" ] && is_default "$cur"; then
     # corte justo despues de promocionar: ya no es un slot de prueba (revertir seria reiniciar en bucle)
-    log "confirm: $cur v$pend_ver ya estaba promocionado"; echo "$pend_ver" > "$VERSION_FILE"; rm -f "$PENDING" "$P1DIRTY" "$NETOK"; sync
-    drop_p1bak; [ "$pend_kind" != os ] || sync_modules_to_other
+    log "confirm: $cur v$pend_ver ya estaba promocionado"; rm -f "$NETOK"; finish_promotion "$pend_ver" "$pend_kind"
   elif [ "$cur" = "$pend_puuid" ]; then
     log "confirm: en slot de prueba $cur (v$pend_ver, $pend_kind), comprobando salud"
     # solo vale la marca de ESTE arranque (un confirm antiguo no la borra); vacia = escrita por la version anterior
     local net=0 mark; if [ -f "$NETOK" ]; then mark=$(cat "$NETOK"); { [ -z "$mark" ] || [ "$mark" = "$pend_puuid $pend_ver" ]; } && net=1; fi; rm -f "$NETOK"
     if health_ok "$net"; then
       promote "$cur" || { log "ERROR: no pude escribir cmdline.txt; no se promociona"; return 1; }
-      echo "$pend_ver" > "$VERSION_FILE"; rm -f "$PENDING" "$P1DIRTY"; sync
-      drop_p1bak; [ "$pend_kind" != os ] || sync_modules_to_other
+      finish_promotion "$pend_ver" "$pend_kind"
       log "OTA OK: promocionado $cur v$pend_ver ($pend_kind)"
     else
-      # PENDING se conserva: el slot anterior termina la limpieza (aunque aqui se corte la corriente)
+      # PENDING se conserva: el slot anterior termina la limpieza y trae las revocaciones (aunque aqui se corte la corriente)
       log "OTA FALLO salud en $cur; revirtiendo"
       [ "$pend_kind" = os ] && { restore_p1 || log "AVISO: p1 sin restaurar; se reintentara en el slot anterior"; }
-      sync_slot "$(inactive_puuid)" push-revoke || log "AVISO: no pude pasar las revocaciones al slot anterior"
       sleep 2; reboot
     fi
   else

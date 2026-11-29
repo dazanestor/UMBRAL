@@ -469,8 +469,8 @@ function doorbellRing() {
   // Autocaptura: foto del visitante al sonar (si hay camara), adjunta a esta llamada
   snapCamera((name) => {
     if (!name || !entry) return;
-    if (entry.photo) logCall({ type: 'foto', outcome: 'foto', photo: entry.photo });   // hecha a mano mientras tanto
-    entry.photo = name; saveCalls();
+    const prev = entry.photo; entry.photo = name;
+    if (prev) logCall({ type: 'foto', outcome: 'foto', photo: prev }); else saveCalls();   // prev: hecha a mano mientras tanto (logCall ya guarda)
   });
   // Push a los moviles (despierta la app para que se registre por SIP antes del Dial)
   sendPush('Puerta', 'Alguien llama a la puerta', { type: 'door', ts: String(entry.ts) });
@@ -619,7 +619,12 @@ function mobileByToken(u, req) {
 // CFG.mobiles los que cumplan el predicado y persiste. Antes cada endpoint repetia las mismas 3
 // lineas de filtrar+guardar+escribir; un futuro efecto al quitar un movil (p.ej. limpiar su FCM)
 // solo habria que anadirlo aqui.
+// Cada desvinculacion queda anotada (hash del token): al volver de un slot de prueba, qvadis-ota solo revoca
+// lo que consta aqui, nunca "lo que falta" (una config perdida dejaba la lista vacia y desvinculaba todos).
 function removeMobile(predicate) {
+  const gone = (CFG.mobiles || []).filter((x) => predicate(x) && x.token)
+    .map((x) => crypto.createHash('sha256').update(x.token).digest('hex'));
+  CFG.revoked = (CFG.revoked || []).concat(gone).slice(-50);
   CFG.mobiles = (CFG.mobiles || []).filter((x) => !predicate(x));
   saveConfig();
   writeMobilesConfig();
@@ -712,7 +717,7 @@ function handler(req, res, remote) {
       // adjunta a la ultima llamada reciente (<2 min) SIN foto, o crea una entrada 'foto': nunca se pisa otra
       // (ni la del visitante al sonar, ni una foto manual anterior, que desaparecia de Actividad)
       const last = CALLS[CALLS.length - 1];
-      if (last && last.type !== 'foto' && !last.photo && (Date.now() - last.ts) < 120000) { last.photo = name; saveCalls(); }
+      if (last && !last.photo && (Date.now() - last.ts) < 120000) { last.photo = name; saveCalls(); }
       else logCall({ type: 'foto', outcome: 'foto', photo: name });
       J({ ok: true, photo: name });
     });
