@@ -467,7 +467,11 @@ function doorbellRing() {
   logCall({ type: 'timbre', outcome: 'sonando' });
   const entry = CALLS[CALLS.length - 1]; // referencia de ESTA llamada (para foto/atendida/perdida)
   // Autocaptura: foto del visitante al sonar (si hay camara), adjunta a esta llamada
-  snapCamera((name) => { if (name && entry) { entry.photo = name; saveCalls(); } });
+  snapCamera((name) => {
+    if (!name || !entry) return;
+    if (entry.photo) logCall({ type: 'foto', outcome: 'foto', photo: entry.photo });   // hecha a mano mientras tanto
+    entry.photo = name; saveCalls();
+  });
   // Push a los moviles (despierta la app para que se registre por SIP antes del Dial)
   sendPush('Puerta', 'Alguien llama a la puerta', { type: 'door', ts: String(entry.ts) });
   wake();
@@ -705,9 +709,10 @@ function handler(req, res, remote) {
   if (u.pathname === '/api/camera/snapshot') {
     snapCamera((name) => {
       if (!name) return J({ ok: false });
-      // adjunta a la ultima llamada reciente (<2 min) o crea una entrada 'foto'
+      // adjunta a la ultima llamada reciente (<2 min) SIN foto, o crea una entrada 'foto': nunca se pisa otra
+      // (ni la del visitante al sonar, ni una foto manual anterior, que desaparecia de Actividad)
       const last = CALLS[CALLS.length - 1];
-      if (last && (Date.now() - last.ts) < 120000) { last.photo = name; saveCalls(); }
+      if (last && last.type !== 'foto' && !last.photo && (Date.now() - last.ts) < 120000) { last.photo = name; saveCalls(); }
       else logCall({ type: 'foto', outcome: 'foto', photo: name });
       J({ ok: true, photo: name });
     });
