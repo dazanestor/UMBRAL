@@ -1,0 +1,10 @@
+Tonos de llamada. Todos de uso libre; retocados (volumen igualado, silencio inicial recortado, maximo 8 s).
+
+r_Ding_dong.wav  -  Public domain  -  https://commons.wikimedia.org/wiki/File:Doorbell-cheap-dingdong.ogg
+r_Antiguo.wav  -  Public domain  -  https://commons.wikimedia.org/wiki/File:Doorbell-old-tring.ogg
+r_Mecanico.wav  -  CC0  -  https://commons.wikimedia.org/wiki/File:Mechanical_doorbel.ogg
+r_Electronico.wav  -  CC0  -  https://commons.wikimedia.org/wiki/File:Electronic_doorbell.ogg
+r_Puerta.wav  -  CC0  -  https://commons.wikimedia.org/wiki/File:Sound_Effect_-_Door_Bell.ogg
+r_Suave.wav  -  generado para este proyecto, sin restricciones
+r_Westminster.wav  -  generado para este proyecto, sin restricciones
+r_Tres_notas.wav  -  generado para este proyecto, sin restricciones

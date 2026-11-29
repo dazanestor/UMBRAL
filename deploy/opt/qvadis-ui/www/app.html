@@ -92,6 +92,8 @@ body.no-cam .camoff{display:flex}
 .camtabs{display:flex;gap:8px}
 .camtabs button{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--muted);
   padding:9px;border-radius:var(--r-sm);font-family:var(--font);font-size:13px;cursor:pointer}
+#ring-tones{flex-wrap:wrap}
+#ring-tones button{flex:1 1 calc(50% - 4px)}
 .camtabs button.active{color:var(--fg);border-color:var(--accent-dim);background:var(--surface2)}
 .switch{position:relative;width:46px;height:26px;flex:none;cursor:pointer;display:inline-block}
 .switch input{position:absolute;opacity:0;width:0;height:0}
@@ -1838,7 +1840,7 @@ h2.title{font-size:26px}
     if(document.getElementById('ring-tones')){
       fetch('/api/ringtone').then(function(r){return r.json();}).then(function(d){
         var sc=document.getElementById('ring-tones');
-        sc.innerHTML=(d.tones||[]).map(function(t){ var nm=t.replace(/^r_/,''); return '<button type="button" class="'+(t===d.current?'active':'')+'" data-t="'+t+'">'+nm+'</button>'; }).join('');
+        sc.innerHTML=(d.tones||[]).map(function(t){ var nm=t.replace(/^r_/,'').replace(/_/g,' '); nm={Mecanico:'Mecánico',Electronico:'Electrónico'}[nm]||nm; return '<button type="button" class="'+(t===d.current?'active':'')+'" data-t="'+t+'">'+nm+'</button>'; }).join('');
         setSlider('v-ring', d.volume);
       }).catch(function(){});
     }

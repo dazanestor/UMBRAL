@@ -65,7 +65,7 @@ const CFG = {
   camera: { enabled: false, url: '', type: 'mjpeg' },
   volume: 80,
   micvolume: 85,
-  ring: { tone: 'r_Classic', volume: 85 },
+  ring: { tone: 'r_Ding_dong', volume: 85 },
   audio: { spkHome: 80, spkStreet: 70, micHome: 90, micStreet: 90 },
   doors: { aux: { enabled: true, name: 'Puerta auxiliar', type: 'door' } },
   dnd: { enabled: false, sched: false, from: '23:00', to: '08:00' },
@@ -444,13 +444,17 @@ function applyVolumes() {
 // Timbre: reproduce el tono (WAV) por el altavoz de la PANTALLA (home), como el original.
 const SND_DIR = '/opt/qvadis-ui/sounds';
 const HOME_SINK = 'alsa_output.usb-C-Media_Electronics_Inc._USB_Audio_Device-00.analog-stereo';
-// El repo solo trae ring.wav: si el tono elegido no esta en la placa, suena ese en vez de quedarse mudo.
+// Si falta un fichero suena ring.wav en vez de quedarse mudo.
 function sound(name) { const f = SND_DIR + '/' + name + '.wav'; return fs.existsSync(f) ? f : SND_DIR + '/ring.wav'; }
+// El tono elegido o, si ya no existe (configuraciones antiguas), el de por defecto
+function ringTone() {
+  const t = String((CFG.ring && CFG.ring.tone) || '').replace(/[^0-9A-Za-z_]/g, '');
+  return t && fs.existsSync(SND_DIR + '/' + t + '.wav') ? t : 'r_Ding_dong';
+}
 function playRing() {
   const r = CFG.ring || {};
-  const tone = (r.tone || 'r_Classic').replace(/[^0-9A-Za-z_]/g, '');
   const vol = Math.round((Math.max(0, Math.min(100, r.volume == null ? 85 : r.volume)) / 100) * 65536);
-  const f = sound(tone);
+  const f = sound(ringTone());
   execFile('paplay', ['--device=' + HOME_SINK, '--volume=' + vol, f],
     { env: Object.assign({}, process.env, { XDG_RUNTIME_DIR: '/run/user/' + process.getuid() }) },
     (e) => { if (e) console.error('ring play', e.message); });
@@ -801,7 +805,7 @@ function handler(req, res, remote) {
     fs.readdir(SND_DIR, (e, files) => {
       const tones = (files || []).filter((f) => /^r_.*\.wav$/.test(f)).map((f) => f.replace(/\.wav$/, '')).sort();
       if (!tones.length) tones.push('ring');
-      J({ tones, current: (CFG.ring && CFG.ring.tone) || 'r_Classic', volume: (CFG.ring && CFG.ring.volume != null) ? CFG.ring.volume : 85 });
+      J({ tones, current: ringTone(), volume: (CFG.ring && CFG.ring.volume != null) ? CFG.ring.volume : 85 });
     });
     return;
   }
