@@ -955,7 +955,7 @@ function handler(req, res, remote) {
     if (psk && (psk.length < 8 || psk.length > 63 || /[\x00-\x1f]/.test(psk))) return J({ ok: false, err: 'psk' });
     // El helper revierte solo si no asocia; timeout amplio para cubrir el reinicio del supplicant.
     // La clave va por stdin ('-'), no por argv (visible en la lista de procesos)
-    const wc = execFile('sudo', ['-n', '/usr/local/sbin/qvadis-wifi', 'connect', ssid, psk ? '-' : ''], { timeout: 60000 }, (e, o) => {
+    const wc = execFile('sudo', ['-n', '/usr/local/sbin/qvadis-wifi', 'connect', ssid, psk ? '-' : ''], { timeout: 90000 }, (e, o) => {
       const out = String(o || '');
       if (!e && /^OK/.test(out)) { const m = out.match(/ip=(\S+)/); J({ ok: true, ssid, ip: m ? m[1] : '' }); }
       else J({ ok: false, err: 'connect', reverted: /reverted/.test(out) });
@@ -975,7 +975,7 @@ function handler(req, res, remote) {
     const mode = u.searchParams.get('mode') || 'dhcp';
     const ipre = /^(\d{1,3}\.){3}\d{1,3}$/;
     if (mode === 'dhcp') {
-      execFile('sudo', ['-n', '/usr/local/sbin/qvadis-net', 'dhcp'], { timeout: 30000 }, (e, o) => {
+      execFile('sudo', ['-n', '/usr/local/sbin/qvadis-net', 'dhcp'], { timeout: 90000 }, (e, o) => {
         const out = String(o || ''); J({ ok: !e && /^OK/.test(out), mode: 'dhcp', reverted: /reverted/.test(out) });
       });
       return;
@@ -989,7 +989,7 @@ function handler(req, res, remote) {
     const args = ['-n', '/usr/local/sbin/qvadis-net', 'static', ip + '/' + prefix, gw];
     if (dns1) args.push(dns1);
     if (dns2) args.push(dns2);
-    execFile('sudo', args, { timeout: 30000 }, (e, o) => {
+    execFile('sudo', args, { timeout: 90000 }, (e, o) => {
       const out = String(o || ''); J({ ok: !e && /^OK/.test(out), mode: 'static', reverted: /reverted/.test(out) });
     });
     return;

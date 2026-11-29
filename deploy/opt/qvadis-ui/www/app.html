@@ -1527,7 +1527,7 @@ h2.title{font-size:26px}
         btn.disabled=true; btn.textContent='Conectando…';
         msg.style.color='var(--muted)'; msg.textContent='Cambiando de red, puede tardar hasta un minuto…';
         var ctl=('AbortController' in window)?new AbortController():null;
-        var to=setTimeout(function(){ if(ctl)ctl.abort(); },70000);
+        var to=setTimeout(function(){ if(ctl)ctl.abort(); },95000);
         fetch('/api/wifi/connect?ssid='+encodeURIComponent(ssid)+'&psk='+encodeURIComponent(psk), ctl?{signal:ctl.signal}:undefined)
           .then(function(r){return r.json();})
           .then(function(j){ clearTimeout(to); btn.disabled=false; btn.textContent='Conectar';
@@ -1594,7 +1594,7 @@ h2.title{font-size:26px}
       btn.disabled=true; btn.textContent='Aplicando…';
       msg.style.color='var(--muted)'; msg.textContent='Aplicando y comprobando conexión…';
       var ctl=('AbortController' in window)?new AbortController():null;
-      var to=setTimeout(function(){ if(ctl)ctl.abort(); },35000);
+      var to=setTimeout(function(){ if(ctl)ctl.abort(); },95000);
       fetch('/api/net/set?'+q, ctl?{signal:ctl.signal}:undefined).then(function(r){return r.json();}).then(function(j){
         clearTimeout(to); btn.disabled=false; btn.textContent='Guardar';
         if(j.ok){ msg.style.color='var(--ok)'; msg.textContent=(j.mode==='static')?'IP fija aplicada.':'DHCP activado.'; if(window.toast)toast('Red actualizada'); load(); }

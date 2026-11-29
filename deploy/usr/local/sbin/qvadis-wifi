@@ -50,7 +50,9 @@ verify_connect() { wait_assoc "$(conf_ssid)"; }
 
 # scan y connect reinician el supplicant: una sola a la vez (un doble toque en la UI pisaria el .qvbak
 # con la configuracion nueva y, si falla, el revert dejaria la mala)
-case "${1:-}" in scan|connect) exec 9>/run/qvadis-wifi.lock; flock -n 9 || { echo "ERR busy"; exit 3; };; esac
+# Tampoco se cortan a medias (sudo reenvia el SIGTERM del timeout del panel): quedaria la red a medio cambiar
+case "${1:-}" in scan|connect) exec 9>/run/qvadis-wifi.lock; flock -n 9 || { echo "ERR busy"; exit 3; }
+  trap '' HUP INT TERM PIPE;; esac
 
 case "${1:-}" in
   status)

@@ -21,17 +21,22 @@ cur_dns() { grep -hoP '^nameserver \K\S+' /run/systemd/resolve/resolv.conf /etc/
 
 apply() { networkctl reload >/dev/null 2>&1; networkctl reconfigure "$IF" >/dev/null 2>&1; }
 
-verify() {  # 0 = hay puerta de enlace y responde a ping
-  local i
+# Comprueba que ha quedado puesto LO QUE DICE $NET (al revertir ya contiene la configuracion anterior) y que su
+# puerta de enlace responde. networkctl aplica en segundo plano: mirar solo "hay ping" daba por buena la ruta vieja.
+verify() {
+  local i gw addr
+  addr=$(sed -n 's/^Address=//p' "$NET" | head -1); gw=$(sed -n 's/^Gateway=//p' "$NET" | head -1)
   for i in $(seq 1 $TRIES); do
-    qv_gw_ping_ok "$IF" 1 && return 0
     sleep 1
+    if [ -n "$addr" ]; then
+      [ "$(cur_gw)" = "$gw" ] && ip -4 -o addr show "$IF" | grep -qF " $addr " && qv_gw_ping_ok "$IF" 1 && return 0
+    else
+      # la ruta por defecto la ha puesto DHCP (una concesion sin caducidad no marca la IP como "dynamic")
+      ip -4 route show default dev "$IF" | grep -q "proto dhcp" && qv_gw_ping_ok "$IF" 1 && return 0
+    fi
   done
   return 1
 }
-# Para 'static': ademas de la puerta de enlace, que la IP pedida sea de verdad la que quedo puesta
-# (IPADDR lo deja puesto el caso 'static' antes de llamar a esto).
-verify_static() { verify && ip -4 -o addr show "$IF" | grep -q " ${IPADDR}/"; }
 
 valid_ip() {
   echo "$1" | grep -qE '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || return 1
@@ -60,7 +65,10 @@ EOF
 }
 
 # dhcp y static reconfiguran la red con verificacion y revert: una sola a la vez
-case "${1:-}" in dhcp|static) exec 9>/run/qvadis-net.lock; flock -n 9 || { echo "ERR busy"; exit 3; };; esac
+# Y no se pueden cortar a medias: si quien llama se cansa de esperar, sudo reenvia SIGTERM y la configuracion mala
+# se quedaria puesta sin revertir (la placa solo tiene WiFi). trap '' = ignorar hasta terminar.
+case "${1:-}" in dhcp|static) exec 9>/run/qvadis-net.lock; flock -n 9 || { echo "ERR busy"; exit 3; }
+  trap '' HUP INT TERM PIPE;; esac
 
 case "${1:-}" in
   show)
@@ -96,7 +104,7 @@ case "${1:-}" in
       [ -n "$DNS2" ] && echo "DNS=$DNS2"
     } > "$NET.new"
     mv -f "$NET.new" "$NET"
-    if qv_apply_verify_or_revert "$NET" apply verify_static; then echo "OK mode=static ip=$CIDR gw=$GW"; exit 0; fi
+    if qv_apply_verify_or_revert "$NET" apply verify; then echo "OK mode=static ip=$CIDR gw=$GW"; exit 0; fi
     echo "ERR static-failed reverted"; exit 1
     ;;
   *) echo "ERR usage"; exit 2;;

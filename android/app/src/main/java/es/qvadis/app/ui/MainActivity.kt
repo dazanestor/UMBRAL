@@ -3,7 +3,9 @@ package es.qvadis.app.ui
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.app.Dialog
 import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
@@ -316,7 +318,20 @@ class MainActivity : AppCompatActivity() {
             h.whenTv.text = if (c.ts > 0) fmt.format(Date(c.ts)) else "—"
             h.stateTv.text = c.label()
             h.photo.setImageDrawable(null)
+            h.photo.setOnClickListener { showPhoto(h.photo) }
             if (c.photoUrl.isNotBlank()) loadThumb(c.photoUrl, h.photo)
+        }
+
+        /** La foto a pantalla completa (la miniatura ya tiene la imagen entera); un toque la cierra. */
+        private fun showPhoto(thumb: ImageView) {
+            val bmp = (thumb.drawable as? BitmapDrawable)?.bitmap ?: return   // sin foto o aun cargando
+            val dialog = Dialog(this@MainActivity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            dialog.setContentView(ImageView(this@MainActivity).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageBitmap(bmp)
+                setOnClickListener { dialog.dismiss() }
+            })
+            dialog.show()
         }
 
         private fun loadThumb(url: String, iv: ImageView) {
