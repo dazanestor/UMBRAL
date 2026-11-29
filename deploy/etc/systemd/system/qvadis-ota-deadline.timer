@@ -1,0 +1,5 @@
+[Unit]
+Description=Plazo para confirmar un slot de prueba OTA
+
+[Timer]
+OnBootSec=15min

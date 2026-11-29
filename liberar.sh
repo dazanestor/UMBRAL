@@ -252,10 +252,9 @@ cat > "$D/usr/local/sbin/qvadis-primer-reinicio" <<'QVEOF'
 F=/var/lib/qvadis-primer-reinicio
 [ -e "$F" ] || exit 0
 rm -f "$F"; sync
-# "1-1" es donde midimos el hub en la placa de pruebas, pero la topologia (que puerto del hub,
-# version de kernel o revision de hardware) puede hacer que enumere un nivel mas adentro (p.ej.
-# "1-1.1"): el glob "1-*" vale para cualquier dispositivo colgado del bus 1, no solo ese puerto exacto.
-for i in $(seq 1 40); do ls -d /sys/bus/usb/devices/1-* >/dev/null 2>&1 && exit 0; sleep 1; done
+# Cualquier dispositivo del bus 1, sea cual sea su puerto. OJO: "1-0:1.0" es el propio concentrador raiz y existe
+# siempre, aunque no enumere nada; por eso 1-[1-9]* y no 1-*.
+for i in $(seq 1 40); do ls -d /sys/bus/usb/devices/1-[1-9]* >/dev/null 2>&1 && exit 0; sleep 1; done
 logger -t qvadis-primer-reinicio "sin USB tras 40 s: reinicio unico"
 systemctl reboot
 QVEOF
@@ -307,7 +306,7 @@ for f in "$HERE"/deploy/boot/firmware/overlays/*.dtbo; do cp -f "$f" "$BOOT/over
 # cmdline: base de RPi OS (sin root=/resize/init=) + nuestros parametros + root = destino
 BASECMD="$(cat "$WORK/boot/cmdline.txt")"
 CMD="$(sed -E 's#(^| )root=[^ ]+##; s#(^| )resize( |$)# #; s#(^| )init=[^ ]+##; s/console=tty1/console=tty3/' <<<"$BASECMD")"
-for p in dwc_otg.lpm_enable=0 dwc_otg.speed=1 cfg80211.ieee80211_regdom=ES console=tty3 root=PARTUUID=$SPUUID quiet loglevel=3 \
+for p in panic=10 dwc_otg.lpm_enable=0 dwc_otg.speed=1 cfg80211.ieee80211_regdom=ES console=tty3 root=PARTUUID=$SPUUID quiet loglevel=3 \
          logo.nologo vt.global_cursor_default=0 plymouth.ignore-serial-consoles splash; do
   grep -qw -- "$p" <<<"$CMD" || CMD="$CMD $p"
 done

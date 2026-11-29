@@ -40,6 +40,21 @@ PFX="${ROOTPUUID%-*}"
 say "Raiz actual: $ROOTPUUID (prefijo $PFX)"
 [ -f "$ANSWERS" ] && { say "leyendo respuestas de $ANSWERS"; . "$ANSWERS"; }
 
+# WiFi: se pregunta y comprueba ANTES de tocar nada. La placa no tiene Ethernet: sin WiFi valida se queda sin red.
+WPA=/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
+wifi_configurada(){ [ -f "$WPA" ] && grep -qE '^[[:space:]]*ssid=' "$WPA" && ! grep -q YOUR_WIFI "$WPA"; }
+WIFI_SSID="${WIFI_SSID:-$(ask 'SSID de tu WiFi (vacio = conservar la actual)')}"
+WIFI_PASS="${WIFI_PASS:-}"
+[ -z "$WIFI_SSID" ] || [ -n "$WIFI_PASS" ] || WIFI_PASS="$(asksecret 'Contraseña WiFi')"
+case "$WIFI_SSID$WIFI_PASS" in *[[:cntrl:]]*) err "SSID/clave WiFi con caracteres de control"; exit 1;; esac
+if [ -z "$WIFI_SSID" ]; then
+  wifi_configurada || [ "${FORCE_NO_WIFI:-0}" = 1 ] || { err "no hay WiFi configurada: indica WIFI_SSID y WIFI_PASS (la pantalla se quedaria sin red)"; exit 1; }
+elif [ -z "$WIFI_PASS" ]; then
+  [ "${WIFI_OPEN:-0}" = 1 ] || { err "falta la clave WiFi (si la red es abierta, anade WIFI_OPEN=1)"; exit 1; }
+else
+  { [ ${#WIFI_PASS} -ge 8 ] && [ ${#WIFI_PASS} -le 63 ]; } || { err "la clave WiFi debe tener entre 8 y 63 caracteres (si no, la WiFi no conectara al reiniciar)"; exit 1; }
+fi
+
 # ---------- 1) dependencias ----------
 PKGS="nodejs cog libwpewebkit-2.0-1 libgles2 libegl1 libgbm1 mesa-libgallium fontconfig fonts-inter \
 asterisk baresip alsa-utils pigpio ffmpeg iw rfkill rsync curl openssl python3 wpasupplicant fail2ban nftables \
@@ -148,7 +163,7 @@ if [ -n "$NEWCFG" ] && ! grep -q "QVADIS-BEGIN" "$CFG"; then
 fi
 # cmdline: fusionar nuestros parametros, conservando el root REAL de esta placa
 CUR="$(cat "$CMD")"
-for p in dwc_otg.lpm_enable=0 dwc_otg.speed=1 cfg80211.ieee80211_regdom=ES quiet loglevel=3 logo.nologo \
+for p in panic=10 dwc_otg.lpm_enable=0 dwc_otg.speed=1 cfg80211.ieee80211_regdom=ES quiet loglevel=3 logo.nologo \
          vt.global_cursor_default=0 plymouth.ignore-serial-consoles splash; do
   grep -qw -- "$p" <<<"$CUR" || CUR="$CUR $p"
 done
@@ -164,8 +179,6 @@ plymouth-set-default-theme -R umbral 2>/dev/null || true
 
 # ---------- 4) secretos (WiFi / SIP / PIN / zona) ----------
 say "configuracion del equipo (secretos)"
-WIFI_SSID="${WIFI_SSID:-$(ask 'SSID de tu WiFi')}"
-WIFI_PASS="${WIFI_PASS:-$(asksecret 'Contraseña WiFi')}"
 SIP_PASS="${SIP_PASS:-$(asksecret 'Contraseña SIP (para panel y moviles)')}"
 CJ=/var/lib/qvadis/config.json
 PIN_KEEP=0
@@ -175,10 +188,6 @@ DEFTZ=Europe/Madrid; [ -f "$CJ" ] && [ -s /etc/timezone ] && DEFTZ="$(cat /etc/t
 TZ="${TZ:-$(ask 'Zona horaria' "$DEFTZ")}"
 
 # --- validacion: estos valores se escriben en ficheros de configuracion; caracteres raros los romperian en silencio ---
-case "$WIFI_SSID$WIFI_PASS" in *[[:cntrl:]]*) err "SSID/clave WiFi con caracteres de control"; exit 1;; esac
-if [ -n "$WIFI_SSID" ] && [ -n "$WIFI_PASS" ]; then
-  { [ ${#WIFI_PASS} -ge 8 ] && [ ${#WIFI_PASS} -le 63 ]; } || { err "la clave WiFi debe tener entre 8 y 63 caracteres (si no, la WiFi no conectara al reiniciar)"; exit 1; }
-fi
 if [ -n "$SIP_PASS" ] && ! [[ "$SIP_PASS" =~ ^[A-Za-z0-9._~+-]{8,64}$ ]]; then
   err "la clave SIP debe tener 8-64 caracteres entre letras, numeros y . _ ~ + - (otros romperian pjsip.conf/baresip)"; exit 1; fi
 [[ "$TZ" =~ ^[A-Za-z0-9_+./-]+$ ]] && [[ "$TZ" != *..* ]] && [ -f "/usr/share/zoneinfo/$TZ" ] \
@@ -190,7 +199,6 @@ if [ -z "$SIP_PASS" ] && grep -qs CHANGE_ME /etc/asterisk/pjsip.conf /root/.bare
   SIP_PASS="$(openssl rand -hex 16)"; say "clave SIP generada al azar (no hace falta recordarla: los moviles se emparejan por QR)"
 fi
 
-WPA=/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
 if [ -n "$WIFI_SSID" ]; then
   PMK=""
   [ -z "$WIFI_PASS" ] || PMK="$(printf '%s' "$WIFI_PASS" | wpa_passphrase "$WIFI_SSID" 2>/dev/null | grep -oP '^\s*psk=\K[0-9a-f]{64}' || true)"

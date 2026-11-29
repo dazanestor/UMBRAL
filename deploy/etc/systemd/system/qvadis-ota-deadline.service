@@ -1,0 +1,6 @@
+[Unit]
+Description=Reiniciar si el slot de prueba OTA no se ha confirmado a tiempo
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/qvadis-ota deadline
