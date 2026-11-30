@@ -26,12 +26,13 @@ Este proyecto sustituye el sistema de fábrica por **Raspberry Pi OS Lite** + un
 7. [Emparejar móviles](#emparejar-móviles)
 8. [App móvil (UMBRAL)](#app-móvil-umbral)
 9. [Acceso remoto (fuera de casa)](#acceso-remoto-fuera-de-casa)
-10. [Actualizaciones (OTA A/B)](#actualizaciones-ota-ab)
-11. [Seguridad](#seguridad)
-12. [Arquitectura (para desarrolladores)](#arquitectura-para-desarrolladores)
-13. [Estructura del repo](#estructura-del-repo)
-14. [Limitaciones y hoja de ruta](#limitaciones-y-hoja-de-ruta)
-15. [Licencia y créditos](#licencia-y-créditos)
+10. [Home Assistant](#home-assistant)
+11. [Actualizaciones (OTA A/B)](#actualizaciones-ota-ab)
+12. [Seguridad](#seguridad)
+13. [Arquitectura (para desarrolladores)](#arquitectura-para-desarrolladores)
+14. [Estructura del repo](#estructura-del-repo)
+15. [Limitaciones y hoja de ruta](#limitaciones-y-hoja-de-ruta)
+16. [Licencia y créditos](#licencia-y-créditos)
 
 ---
 
@@ -184,6 +185,7 @@ Toca el icono de ajustes. Todo se escribe con el **teclado en pantalla**.
 - **Puerta auxiliar**: activa/renombra la 2ª puerta (relé). Al activarla aparece su deslizable en Inicio.
 - **Cámara**: opcional y **externa** (el equipo no trae cámara). Pega la **URL del stream** de una **cámara IP**: **MJPEG**, **snapshot JPEG por HTTP** o **RTSP** (se transcodifica en la placa). Con cámara, la imagen se ve en Inicio y de fondo al llamar — convierte el portero en un **videoportero completo**. Sin cámara, Inicio muestra el tiempo.
 - **Acceso remoto**: dominio/DDNS, IP pública y estado del push (ver abajo).
+- **Home Assistant**: conecta la pantalla con tu Home Assistant (opcional, ver abajo).
 - **Actualización**: buscar/instalar actualizaciones; interruptor para desactivarlas.
 
 ---
@@ -252,6 +254,21 @@ Para contestar y abrir **desde fuera**, sin nube de pago, autoalojado. Resumen:
 - **Notificaciones push (FCM)**: al sonar el timbre, la placa despierta la app aunque esté en reposo. Requiere colocar tu `fcm-service-account.json` (de tu proyecto Firebase) en `/var/lib/qvadis/`. Sin él, el push queda desactivado (el resto funciona en LAN).
 
 > **App Android:** la app nativa **UMBRAL** que consume este backend está en [`android/`](android/) (código y guía de compilación propia). Empareja escaneando el QR; recibe la llamada (servicio en primer plano siempre registrado + push FCM de respaldo), habla con manos libres/mute, abre con deslizable, ve la cámara y el historial, y trae un widget de apertura rápida con huella/PIN.
+
+---
+
+## Home Assistant
+
+Es **opcional** y viene **desactivado**. La pantalla se conecta a Home Assistant a través de un servidor **MQTT** (por ejemplo, el complemento *Mosquitto broker*).
+
+1. En Home Assistant, instala el servidor MQTT, activa la integración **MQTT** y crea un usuario con contraseña para la pantalla.
+2. En la pantalla: **Ajustes → Home Assistant**. Escribe la dirección del servidor, el usuario y la contraseña, activa **Activar** y pulsa **Guardar**. Debe aparecer **Conectado**.
+3. En Home Assistant aparece solo un dispositivo llamado **UMBRAL** con: **Timbre**, **Última foto**, **Última llamada**, **No molestar** y **Conexión**.
+
+- **Abrir la puerta** desde Home Assistant requiere activar además **Permitir abrir la puerta**. Entonces aparece una cerradura **Puerta** (la principal) que se vuelve a cerrar sola. Ten en cuenta que cualquiera que pueda usar tu servidor MQTT podrá abrirla: protégelo con contraseña. La conexión no va cifrada, así que úsala solo dentro de tu red.
+- **La cámara** se añade directamente en Home Assistant, con la misma dirección que usa la pantalla.
+- **Alexa y Google Home**: se configuran desde Home Assistant.
+- Si desactivas la opción, el dispositivo desaparece de Home Assistant.
 
 ---
 

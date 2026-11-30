@@ -15,6 +15,7 @@ const net = require('net');
 const { AsyncLocalStorage } = require('async_hooks');
 const { execFile, execFileSync, spawn } = require('child_process');
 const crypto = require('crypto');
+const createHA = require('./ha-mqtt');
 
 // Robustez: un error inesperado (excepción o promesa rechazada) NO debe tirar el videoportero.
 // Se registra y el proceso sigue en pie (el panel, la puerta y las llamadas siguen funcionando).
@@ -73,6 +74,7 @@ const CFG = {
   screen: { off_after: 60, proximity: true, brightness: 100 },
   ota: { enabled: true },
   mobiles: [],
+  mqtt: { enabled: false, host: '', port: 1883, user: '', pass: '', door: false, id: '' },   // Home Assistant
   remote: { domain: '', provider: 'none', host: '', token: '', url: '' },
 };
 try { Object.assign(CFG, JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'))); } catch (e) {}
@@ -87,7 +89,8 @@ function atomicWrite(file, data, mode) {
   fs.renameSync(tmp, file);
 }
 const saveCtx = new AsyncLocalStorage();   // por peticion: si falla un guardado, SU respuesta lo dice
-function saveConfig() { try { atomicWrite(CONFIG_FILE, JSON.stringify(CFG, null, 2), 0o600); return true; } catch (e) { console.error('saveConfig', e.message); const st = saveCtx.getStore(); if (st) st.failed = true; return false; } }
+let HA = null;   // se crea mas abajo; los guardados le avisan para que publique los cambios
+function saveConfig() { try { atomicWrite(CONFIG_FILE, JSON.stringify(CFG, null, 2), 0o600); if (HA) HA.sync(); return true; } catch (e) { console.error('saveConfig', e.message); const st = saveCtx.getStore(); if (st) st.failed = true; return false; } }
 // Recarga config.json en caliente (SIGUSR1, ExecReload del unit) y reaplica lo que no se lee ya
 // en vivo de CFG en cada peticion: volumen/mic (amixer), brillo (backlight), moviles (pjsip) y AEC.
 // No toca puertas/llamadas en curso. Se añadio porque 'systemctl reload qvadis-manager' esta en
@@ -101,6 +104,7 @@ function reloadConfig() {
   execFile('amixer', ['-c', HOME_CARD, 'sset', 'Mic', (CFG.micvolume || 85) + '%', 'cap'], () => {});
   applyVolumes();
   writeMobilesConfig();
+  HA.apply();
   execFile('sh', ['/opt/qvadis-ui/audio-aec-up.sh'], { env: audioEnv() }, (e) => { if (e) console.error('aec-up (reload)', e.message); });
 }
 
@@ -236,7 +240,7 @@ function updateDdns() {
   });
 }
 try { CALLS = JSON.parse(fs.readFileSync(CALLS_FILE, 'utf8')) || []; } catch (e) {}
-function saveCalls() { try { atomicWrite(CALLS_FILE, JSON.stringify(CALLS.slice(-500))); } catch (e) {} }
+function saveCalls() { try { atomicWrite(CALLS_FILE, JSON.stringify(CALLS.slice(-500))); } catch (e) {} if (HA) HA.sync(); }
 function logCall(entry) { CALLS.push(Object.assign({ ts: Date.now() }, entry)); CALLS = CALLS.slice(-500); saveCalls(); }
 // Retención: capturas y registro de llamadas, máximo 30 días
 const RETAIN_MS = 30 * 24 * 3600 * 1000;
@@ -470,6 +474,7 @@ function doorbellRing() {
   execFile('sh', ['/opt/qvadis-ui/audio-aec-up.sh'], { env: audioEnv() }, () => {});
   logCall({ type: 'timbre', outcome: 'sonando' });
   const entry = CALLS[CALLS.length - 1]; // referencia de ESTA llamada (para foto/atendida/perdida)
+  if (HA) HA.ring();
   // Autocaptura: foto del visitante al sonar (si hay camara), adjunta a esta llamada
   snapCamera((name) => {
     if (!name || !entry) return;
@@ -506,6 +511,18 @@ function doorbellRing() {
   setTimeout(() => { ringBusy = false; }, 20000); // anti-repeticion
   return true;
 }
+// Home Assistant (MQTT), desactivado salvo que se configure en Ajustes
+HA = createHA({
+  getConfig: () => CFG.mqtt,
+  getState: () => {
+    const withPhoto = CALLS.slice().reverse().find((c) => c.photo);
+    return { dnd: !!(CFG.dnd && CFG.dnd.enabled), last: CALLS[CALLS.length - 1], photoFile: withPhoto ? path.join(SNAP_DIR, path.basename(withPhoto.photo)) : null };
+  },
+  openDoor: (cb) => openDoor('front', (ok) => { console.log('AUDIT apertura puerta=front ok=' + ok + ' origen=homeassistant'); cb(ok); }),
+  setDnd: (on) => { CFG.dnd = Object.assign({}, CFG.dnd, { enabled: on }); saveConfig(); },
+  version: (readFileSafe('/etc/qvadis-version') || '').toString().trim(),
+});
+
 // Vigilancia del pin del timbre (flanco 1->0)
 let lastRing = 1, ringPollAt = 0;
 setInterval(() => {
@@ -632,6 +649,22 @@ function removeMobile(predicate) {
   CFG.mobiles = (CFG.mobiles || []).filter((x) => !predicate(x));
   saveConfig();
   writeMobilesConfig();
+}
+
+// Guarda la configuracion de Home Assistant (JSON). Contraseña vacia = conservar la guardada, salvo que cambien
+// el servidor o el usuario (no se envia una clave antigua a otro sitio).
+function setHa(body, J) {
+  const d = JSON.parse(body); const m = CFG.mqtt || {};
+  const host = String(d.host || '').trim(), user = String(d.user || '').trim(), pass = String(d.pass || '');
+  const port = Number(d.port || 1883), enabled = !!d.enabled;
+  if (!/^[A-Za-z0-9._:-]{0,253}$/.test(host) || (enabled && !host)) return J({ ok: false, err: 'host' });
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return J({ ok: false, err: 'port' });
+  if (user.length > 64 || pass.length > 128 || /[\x00-\x1f]/.test(user + pass)) return J({ ok: false, err: 'user' });
+  const keep = host === m.host && port === (m.port || 1883) && user === m.user;
+  CFG.mqtt = { enabled, host, port, user, pass: user ? (pass || (keep ? m.pass || '' : '')) : '', door: !!d.door,
+    id: m.id || 'umbral_' + crypto.randomBytes(3).toString('hex') };
+  if (saveConfig()) HA.apply();
+  return J({ ok: true });
 }
 
 // Lee un cuerpo POST pequeño (texto plano, el valor tal cual). Limite generoso para un token FCM.
@@ -1036,6 +1069,16 @@ function handler(req, res, remote) {
     execFile('sh', ['-c', 'arecord -D plughw:' + HOME_CARD + ' -f S16_LE -r 48000 -c 1 -d 3 /tmp/mictest.wav && aplay -D plughw:' + HOME_CARD + ' /tmp/mictest.wav'], () => {});
     return J({ ok: true });
   }
+  // Solo local (no esta en REMOTE_PATHS): la contraseña nunca se devuelve
+  if (u.pathname === '/api/ha') {
+    const m = CFG.mqtt || {};
+    return J(Object.assign({ enabled: !!m.enabled, host: m.host || '', port: m.port || 1883, user: m.user || '', hasPass: !!m.pass, door: !!m.door }, HA.status()));
+  }
+  if (u.pathname === '/api/ha/set') {
+    if (req.method !== 'POST') { res.writeHead(405); return res.end('POST'); }
+    readBody(req).then((body) => setHa(body, J)).catch(() => J({ ok: false, err: 'bad-input' }));
+    return;
+  }
   if (u.pathname === '/api/dnd') { return J(Object.assign({ active: dndActive() }, CFG.dnd)); }
   if (u.pathname === '/api/dnd/set') {
     CFG.dnd = {
@@ -1164,6 +1207,7 @@ server.listen(PORT, '127.0.0.1', () => {
   setInterval(pruneRetention, 6 * 3600 * 1000);
   // Reconstruir la config de moviles emparejados (por si Asterisk arrancó antes)
   writeMobilesConfig();
+  HA.apply();   // Home Assistant, si esta configurado
   // Dispositivos AEC (home/street) persistentes: los usan el intercom local y baresip (audio movil)
   execFile('sh', ['/opt/qvadis-ui/audio-aec-up.sh'], { env: audioEnv() }, (e) => { if (e) console.error('aec-up', e.message); });
   // DDNS / IP pública: al arrancar y cada 5 min

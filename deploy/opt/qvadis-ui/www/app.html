@@ -300,6 +300,7 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
       <div class="card" style="padding:0 14px">
         <div class="setrow" onclick="openSub('wifi')"><svg class="lead" viewBox="0 0 24 24"><path d="M2 8.5a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 15.5a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>WiFi<span class="val">—</span></div>
         <div class="setrow" onclick="openSub('remote')"><svg class="lead" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>Acceso remoto<span class="val" id="rem-menu-val">—</span></div>
+        <div class="setrow" onclick="openSub('ha')"><svg class="lead" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><circle cx="12" cy="14" r="2"/><path d="M12 16v4"/></svg>Home Assistant<span class="val" id="ha-menu-val">—</span></div>
         <div class="setrow" onclick="openSub('mobiles')"><svg class="lead" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Móviles emparejados<span class="arr">›</span></div>
         <div class="setrow" onclick="openSub('auxdoor')"><svg class="lead" viewBox="0 0 24 24"><path d="M14 3H6v18h8M14 3l4 2v14l-4 2M14 3v18"/></svg>Puerta auxiliar<span class="arr">›</span></div>
         <div class="setrow" onclick="toggleCam()"><svg class="lead" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Cámara en la llamada<span class="val" id="cam-set-val">1 · configurada</span></div>
@@ -436,6 +437,24 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
       <div class="subhead"><button onclick="openSub('help')">‹ Actualización</button></div>
       <h2 class="title">Diagnóstico</h2>
       <div class="card" style="padding:4px 14px"><div class="sub" style="padding:14px">Cargando…</div></div>
+    </section>
+
+    <section class="screen" id="s-ha" hidden>
+      <div class="subhead"><button onclick="back()">‹ Ajustes</button></div>
+      <h2 class="title">Home Assistant</h2>
+      <div class="card" style="padding:0 14px">
+        <div class="setrow" style="cursor:default"><span>Estado</span><span class="val" id="ha-state">—</span></div>
+        <div class="setrow" style="cursor:default"><div style="flex:1"><div>Activar</div><div class="sub">Publica la pantalla por MQTT</div></div><label class="switch"><input type="checkbox" id="ha-on"><span class="tr"></span><span class="kn"></span></label></div>
+        <div class="setrow" style="cursor:default"><div style="flex:1"><div>Permitir abrir la puerta</div><div class="sub">Quien use tu servidor MQTT podrá abrirla</div></div><label class="switch"><input type="checkbox" id="ha-door"><span class="tr"></span><span class="kn"></span></label></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <div><div class="sub" style="margin-bottom:6px">Servidor MQTT (IP o nombre)</div><input class="inp kbd-input" id="ha-host" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="253" placeholder="192.168.1.20"></div>
+        <div><div class="sub" style="margin-bottom:6px">Puerto</div><input class="inp kbd-input" id="ha-port" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric" maxlength="5" placeholder="1883"></div>
+        <div><div class="sub" style="margin-bottom:6px">Usuario</div><input class="inp kbd-input" id="ha-user" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64"></div>
+        <div><div class="sub" style="margin-bottom:6px">Contraseña</div><input class="inp kbd-input" id="ha-pass" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" maxlength="128"></div>
+        <button class="btn" id="ha-save">Guardar</button>
+        <div class="sub" id="ha-msg"></div>
+      </div>
     </section>
 
     <section class="screen" id="s-remote" hidden>
@@ -1833,6 +1852,39 @@ h2.title{font-size:26px}
 .talk-btn svg{width:26px;height:26px;stroke:var(--accent);fill:none;stroke-width:2.1}
 .talk-btn:active{transform:scale(.96)}
 </style>
+<script id="qvadis-ha">
+(function(){
+  var dirty=false;   // mientras se edita no se pisan los campos con lo guardado
+  function el(i){ return document.getElementById(i); }
+  function vis(){ var e=el('s-ha'); return e && !e.hidden && e.offsetParent!==null; }
+  function load(){
+    fetch('/api/ha').then(function(r){return r.json();}).then(function(d){
+      var t={off:'Desactivado',connecting:'Conectando…',connected:'Conectado',error:'Sin conexión'}[d.state]||d.state;
+      el('ha-menu-val').textContent=d.enabled?t:'Off';
+      el('ha-state').textContent=t+(d.state==='error'&&d.error?' ('+d.error+')':'');
+      el('ha-state').style.color=d.state==='connected'?'var(--ok)':(d.state==='error'?'var(--alert)':'var(--muted)');
+      if(dirty)return;
+      el('ha-on').checked=d.enabled; el('ha-door').checked=d.door;
+      el('ha-host').value=d.host; el('ha-port').value=d.port; el('ha-user').value=d.user;
+      el('ha-pass').value=''; el('ha-pass').placeholder=d.hasPass?'Guardada (vacío = conservar)':'';
+    }).catch(function(){});
+  }
+  ['ha-on','ha-door','ha-host','ha-port','ha-user','ha-pass'].forEach(function(i){
+    ['input','change'].forEach(function(ev){ el(i).addEventListener(ev,function(){ dirty=true; }); });
+    el(i).addEventListener('focus',function(){ dirty=true; });
+  });
+  el('ha-save').addEventListener('click',function(){
+    var msg=el('ha-msg'), body={enabled:el('ha-on').checked,door:el('ha-door').checked,host:el('ha-host').value.trim(),port:Number(el('ha-port').value||1883),user:el('ha-user').value.trim(),pass:el('ha-pass').value};
+    fetch('/api/ha/set',{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){
+      var E={host:'Indica la dirección del servidor.',port:'Puerto no válido.',user:'Usuario o contraseña no válidos.',save:'No se pudo guardar.'};
+      msg.style.color=j.ok?'var(--ok)':'var(--alert)'; msg.textContent=j.ok?'Guardado.':(E[j.err]||'Datos no válidos.');
+      if(j.ok){ dirty=false; setTimeout(load,600); }
+    }).catch(function(){ msg.style.color='var(--alert)'; msg.textContent='No se pudo guardar.'; });
+  });
+  var was=false;
+  load(); setInterval(function(){ var v=vis(); if(v){ if(!was){ dirty=false; el('ha-msg').textContent=''; } load(); } was=v; },2000);
+})();
+</script>
 <script id="qvadis-audio-js">
 (function(){
   function setSlider(id,v){ if(v==null)return; var e=document.getElementById(id); if(e&&document.activeElement!==e){ e.value=v; if(window.rangeFill)rangeFill(e); } }
