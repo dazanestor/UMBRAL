@@ -26,6 +26,14 @@
             android:layout_width="match_parent" android:layout_height="match_parent"
             android:orientation="vertical">
 
+            <TextView
+                android:id="@+id/update_banner"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp" android:layout_marginBottom="10dp"
+                android:padding="14dp" android:background="@color/umbral_surface"
+                android:textColor="@color/umbral_blue" android:textStyle="bold"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:id="@+id/camera_container"
                 android:layout_width="match_parent"
@@ -50,7 +58,20 @@
                 android:id="@+id/slide_open"
                 android:layout_width="match_parent" android:layout_height="60dp"
                 android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="16dp" android:layout_marginBottom="20dp" />
+                android:layout_marginTop="16dp" android:layout_marginBottom="12dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginHorizontal="18dp" android:layout_marginBottom="12dp">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_photo" style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginHorizontal="6dp" android:text="Hacer foto" android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_aux" style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginHorizontal="6dp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- ===== ACTIVIDAD ===== -->
@@ -177,6 +198,25 @@
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1FFFFFFF"
                     android:layout_marginTop="16dp" />
+
+                <!-- Fila: Actualización de la pantalla -->
+                <LinearLayout
+                    android:id="@+id/row_update"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="14dp" android:clickable="true" android:focusable="true">
+                    <TextView
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Actualización de la pantalla"
+                        android:textColor="@color/umbral_on_dark" android:textSize="16sp" />
+                    <TextView
+                        android:id="@+id/update_label"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Toca para comprobar"
+                        android:textColor="#8CA0AB" android:textSize="13sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1FFFFFFF" />
 
                 <!-- Fila: Desemparejar -->
                 <LinearLayout

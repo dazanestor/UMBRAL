@@ -27,6 +27,9 @@ object Notifications {
 
     const val CH_INCOMING = "umbral_incoming"
     const val CH_MISSED = "umbral_missed"
+    const val CH_UPDATE = "umbral_update"
+    const val EXTRA_UPDATE = "update"
+    private const val ID_UPDATE = 1003
     /** Respaldo con sonido+vibración: se usa si Android no deja abrir la pantalla de llamada (permiso de pantalla completa denegado). */
     const val CH_INCOMING_LOUD = "umbral_incoming_loud"
     /** Android conserva el sonido de un canal aunque se borre y se recree: un id distinto por tono. */
@@ -64,6 +67,7 @@ object Notifications {
         nm.createNotificationChannel(incoming)
         nm.createNotificationChannel(loud)
         nm.createNotificationChannel(missed)
+        nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "Actualizaciones de la pantalla", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     /** Recrea el canal entrante para aplicar un tono nuevo (los canales fijan el sonido al crearse). */
@@ -110,6 +114,25 @@ object Notifications {
 
     fun cancelIncoming(ctx: Context) =
         ctx.getSystemService(NotificationManager::class.java).cancel(ID_INCOMING)
+
+    /** Hay una version nueva para la pantalla: al tocar se abre Ajustes. */
+    fun showUpdate(ctx: Context, version: String) {
+        ensureChannels(ctx)
+        val open = PendingIntent.getActivity(
+            ctx, 2,
+            Intent(ctx, es.qvadis.app.ui.MainActivity::class.java).putExtra(EXTRA_UPDATE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val n = NotificationCompat.Builder(ctx, CH_UPDATE)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Actualización de la pantalla")
+            .setContentText("Disponible la versión $version")
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(ID_UPDATE, n)
+    }
 
     /** Notificación de llamada perdida; si hay foto, la descarga y la muestra (BigPicture). */
     fun showMissed(ctx: Context, photoFile: String?) {

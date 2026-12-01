@@ -14,11 +14,13 @@ function packet(head, body) {
   return Buffer.concat([Buffer.from([head, ...len]), body]);
 }
 
-// opts: getConfig() -> CFG.mqtt, getState() -> {dnd, last, photoFile}, openDoor(cb), setDnd(on), version, log
+// opts: getConfig() -> CFG.mqtt, getState() -> {dnd, last, photoFile}, getAux() -> nombre|null,
+//       openDoor('front'|'aux', cb), setDnd(on), version, log
 module.exports = function createHA(opts) {
   const log = opts.log || console.log;
   let sock = null, cur = null, buf = Buffer.alloc(0), up = false, lastRx = 0;
-  let retry = null, delay = 5000, pinger = null, sent = {}, syncPending = false, relock = null;
+  let retry = null, delay = 5000, pinger = null, sent = {}, syncPending = false;
+  const relock = {};
   let status = { state: 'off', error: '' };
 
   const topic = (t) => cur.id + '/' + t;
@@ -28,7 +30,11 @@ module.exports = function createHA(opts) {
     send(packet(0x30 | (retain ? 1 : 0), Buffer.concat([str(t), Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload))])));
   };
 
-  // [componente, objeto, configuración]; la puerta solo existe con su permiso
+  // objeto de HA -> puerta y subtopico
+  const DOOR = { door: 'front', door_aux: 'aux' };
+  const doorOn = (obj) => cur.door && (obj === 'door' || !!cur.aux);
+
+  // [componente, objeto, configuración]; las puertas solo existen con el permiso (y la auxiliar, si esta activada)
   function entities() {
     const own = (name, extra) => Object.assign({ name, availability_topic: topic('status') }, extra);
     return [
@@ -37,7 +43,8 @@ module.exports = function createHA(opts) {
       ['sensor', 'call', own('Última llamada', { state_topic: topic('call'), json_attributes_topic: topic('call/info'), device_class: 'enum', options: Object.values(OUTCOME) })],
       ['switch', 'dnd', own('No molestar', { state_topic: topic('dnd'), command_topic: topic('dnd/set') })],
       ['binary_sensor', 'online', { name: 'Conexión', state_topic: topic('status'), payload_on: 'online', payload_off: 'offline', device_class: 'connectivity', entity_category: 'diagnostic' }],
-      ['lock', 'door', cur.door ? own('Puerta', { state_topic: topic('door'), command_topic: topic('door/set') }) : null],
+      ...Object.keys(DOOR).map((o) => ['lock', o, doorOn(o)
+        ? own(o === 'door' ? 'Puerta' : cur.aux, { state_topic: topic(o), command_topic: topic(o + '/set') }) : null]),
     ];
   }
   const configTopic = (comp, obj) => PREFIX + '/' + comp + '/' + cur.id + '/' + obj + '/config';
@@ -45,14 +52,14 @@ module.exports = function createHA(opts) {
     const device = { identifiers: [cur.id], name: 'UMBRAL', manufacturer: 'UMBRAL', model: 'Videoportero', sw_version: opts.version || '' };
     entities().forEach(([comp, obj, c]) => publish(configTopic(comp, obj), c ? JSON.stringify(Object.assign({ unique_id: cur.id + '_' + obj, device }, c)) : '', true));
     publish(topic('status'), 'online', true);
-    if (cur.door) publish(topic('door'), 'LOCKED', true); else publish(topic('door'), '', true);
+    Object.keys(DOOR).forEach((o) => publish(topic(o), doorOn(o) ? 'LOCKED' : '', true));
     sent = {};
     sync();
   }
   // Al desactivar (o cambiar de servidor) se borra de Home Assistant todo lo publicado
   function remove() {
     entities().forEach(([comp, obj]) => publish(configTopic(comp, obj), '', true));
-    ['status', 'photo', 'call', 'call/info', 'dnd', 'door'].forEach((t) => publish(topic(t), '', true));
+    ['status', 'photo', 'call', 'call/info', 'dnd', ...Object.keys(DOOR)].forEach((t) => publish(topic(t), '', true));
   }
 
   function changed(key, value) { if (sent[key] === value) return false; sent[key] = value; return true; }
@@ -80,13 +87,14 @@ module.exports = function createHA(opts) {
     // Una orden retenida se repetiria en cada reconexion (abriendo la puerta sola): se ignoran siempre
     if (retained) { log('mqtt: orden retenida ignorada en ' + t); return; }
     if (t === topic('dnd/set') && (payload === 'ON' || payload === 'OFF')) { opts.setDnd(payload === 'ON'); sync(); return; }
-    if (t !== topic('door/set') || !cur.door) return;
-    if (payload !== 'UNLOCK') { publish(topic('door'), 'LOCKED', true); return; }
-    opts.openDoor((ok) => {
-      if (!ok) { publish(topic('door'), 'LOCKED', true); return; }
-      publish(topic('door'), 'UNLOCKED', true);
-      clearTimeout(relock);
-      relock = setTimeout(() => publish(topic('door'), 'LOCKED', true), 3000);
+    const obj = Object.keys(DOOR).find((o) => t === topic(o + '/set'));
+    if (!obj || !doorOn(obj)) return;
+    if (payload !== 'UNLOCK') { publish(topic(obj), 'LOCKED', true); return; }
+    opts.openDoor(DOOR[obj], (ok) => {
+      if (!ok) { publish(topic(obj), 'LOCKED', true); return; }
+      publish(topic(obj), 'UNLOCKED', true);
+      clearTimeout(relock[obj]);
+      relock[obj] = setTimeout(() => publish(topic(obj), 'LOCKED', true), 3000);
     });
   }
 
@@ -98,7 +106,7 @@ module.exports = function createHA(opts) {
         sock.destroy(); return;
       }
       up = true; delay = 5000; status = { state: 'connected', error: '' };
-      const subs = [PREFIX + '/status', topic('dnd/set'), topic('door/set')];
+      const subs = [PREFIX + '/status', topic('dnd/set'), ...Object.keys(DOOR).map((o) => topic(o + '/set'))];
       send(packet(0x82, Buffer.concat([Buffer.from([0, 1]), ...subs.map((s) => Buffer.concat([str(s), Buffer.from([0])]))])));
       announce();
     } else if (type === 3) { // PUBLISH (QoS 0, como la suscripcion)
@@ -147,7 +155,7 @@ module.exports = function createHA(opts) {
     });
   }
   function stop(cleanup) {
-    clearTimeout(retry); clearInterval(pinger); clearTimeout(relock);
+    clearTimeout(retry); clearInterval(pinger); Object.values(relock).forEach(clearTimeout);
     const sk = sock;
     if (sk) {
       if (up) { if (cleanup) remove(); else publish(topic('status'), 'offline', true); sk.end(packet(0xE0, Buffer.alloc(0))); setTimeout(() => sk.destroy(), 2000).unref(); }
@@ -158,7 +166,7 @@ module.exports = function createHA(opts) {
   // Aplica la configuracion actual (al arrancar y al guardar en Ajustes)
   function apply() {
     const m = opts.getConfig() || {};
-    const next = m.enabled && m.host && m.id ? { id: m.id, host: m.host, port: m.port || 1883, user: m.user || '', pass: m.pass || '', door: !!m.door } : null;
+    const next = m.enabled && m.host && m.id ? { id: m.id, host: m.host, port: m.port || 1883, user: m.user || '', pass: m.pass || '', door: !!m.door, aux: m.door && opts.getAux() || null } : null;
     if (JSON.stringify(next) === JSON.stringify(cur)) return;
     const moved = cur && next && (cur.host !== next.host || cur.port !== next.port);
     if (cur) stop(!next || moved);

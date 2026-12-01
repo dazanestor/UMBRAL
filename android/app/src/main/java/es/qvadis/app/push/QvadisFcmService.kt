@@ -29,6 +29,7 @@ class QvadisFcmService : FirebaseMessagingService() {
                 // recibir el INVITE (el push concede permiso temporal para arrancar un FGS).
                 runCatching { SipService.start(this) }
             }
+            "update" -> Notifications.showUpdate(this, msg.data["version"].orEmpty())
             "missed" -> {
                 Notifications.cancelIncoming(this)
                 Notifications.showMissed(this, msg.data["photo"])

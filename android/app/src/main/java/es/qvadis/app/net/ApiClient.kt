@@ -74,6 +74,37 @@ class ApiClient(private val acc: Account) {
     @Throws(IOException::class)
     fun calls(): List<CallEntry> = CallEntry.parseList(callsJson()) { snapUrl(it) }
 
+    /** Nombre de la puerta auxiliar si esta activada en la pantalla; null si no. */
+    @Throws(IOException::class)
+    fun auxDoorName(): String? {
+        val aux = JSONObject(getStr("/api/doors")).optJSONObject("aux") ?: return null
+        return if (aux.optBoolean("enabled", false)) aux.optString("name").ifBlank { "Puerta auxiliar" } else null
+    }
+
+    /** Hace una foto con la camara del portero (queda en Actividad). */
+    fun takePhoto(): Boolean = postJson("/api/camera/snapshot")?.optBoolean("ok", false) == true
+
+    /** Version instalada y publicada: {ok, local, remote, available} (la pantalla consulta internet). */
+    fun otaCheck(): JSONObject? = runCatching {
+        slow.newCall(Request.Builder().url(url("/api/ota/check")).build()).execute().use { r ->
+            if (r.isSuccessful) JSONObject(r.body?.string().orEmpty()) else null
+        }
+    }.getOrNull()
+
+    /** Pide instalar la actualizacion: {ok, busy?, disabled?}. La pantalla se reinicia sola. */
+    fun otaUpdate(): JSONObject? = postJson("/api/ota/update")
+
+    /** Contenido de una foto, tal cual la guarda la pantalla (para guardarla o compartirla). */
+    fun bytes(fileUrl: String): ByteArray? = runCatching {
+        http.newCall(Request.Builder().url(fileUrl).build()).execute().use { if (it.isSuccessful) it.body?.bytes() else null }
+    }.getOrNull()
+
+    /** Cliente con mas margen: capturar la camara o consultar la version tarda hasta ~25 s. */
+    private val slow by lazy { http.newBuilder().readTimeout(35, java.util.concurrent.TimeUnit.SECONDS).build() }
+    private fun postJson(path: String): JSONObject? = runCatching {
+        slow.newCall(post(path)).execute().use { r -> if (r.isSuccessful) JSONObject(r.body?.string().orEmpty()) else null }
+    }.getOrNull()
+
     // ---- Ajustes del portero manejables desde la app ----
     private fun getStr(path: String): String {
         val req = Request.Builder().url(url(path)).build()

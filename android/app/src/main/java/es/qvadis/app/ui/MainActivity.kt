@@ -3,7 +3,6 @@ package es.qvadis.app.ui
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import android.app.Dialog
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.media.RingtoneManager
@@ -49,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var camera: MjpegView
     private lateinit var cameraPlaceholder: TextView
     private val adapter = CallsAdapter()
+    private val photoViewer = PhotoViewer(this)
+    private val screenUpdate by lazy { ScreenUpdate(this, api) }
     private var dndSched = false
     private var dndFrom = "23:00"
     private var dndTo = "08:00"
@@ -89,6 +90,7 @@ class MainActivity : AppCompatActivity() {
 
         // Inicio
         findViewById<SlideToOpen>(R.id.slide_open).onOpen = { openDoor() }
+        findViewById<View>(R.id.btn_photo).setOnClickListener { takePhoto(it) }
 
         // Actividad
         findViewById<RecyclerView>(R.id.calls_list).apply {
@@ -109,7 +111,10 @@ class MainActivity : AppCompatActivity() {
         // Menú inferior
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         nav.setOnItemSelectedListener { showTab(it.itemId); true }
-        showTab(R.id.tab_home)
+        // Desde el aviso de actualización se entra directamente a Ajustes
+        nav.selectedItemId = if (intent.getBooleanExtra(Notifications.EXTRA_UPDATE, false)) R.id.tab_settings else R.id.tab_home
+        showTab(nav.selectedItemId)
+        screenUpdate.bind(findViewById(R.id.update_banner), findViewById(R.id.row_update), findViewById(R.id.update_label))
 
         // Servicio en primer plano: mantiene el SIP registrado siempre (suena al instante).
         SipService.start(this)
@@ -137,6 +142,40 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshCameraAndCalls()
+        if (::acc.isInitialized) { refreshAuxDoor(); screenUpdate.check() }
+    }
+
+    override fun onDestroy() {
+        if (::acc.isInitialized) screenUpdate.stop()
+        super.onDestroy()
+    }
+
+    /** El boton de la puerta auxiliar solo existe si esta activada en la pantalla. */
+    private fun refreshAuxDoor() {
+        thread {
+            val r = runCatching { api.auxDoorName() }
+            if (r.isFailure) return@thread      // sin respuesta: se deja como estaba
+            val name = r.getOrNull()
+            runOnUiThread {
+                findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_aux).apply {
+                    visibility = if (name == null) View.GONE else View.VISIBLE
+                    text = name?.let { "Abrir $it" }.orEmpty()
+                    setOnClickListener { openDoorWithAuth(api, which = "aux", name = name) }
+                }
+            }
+        }
+    }
+
+    private fun takePhoto(button: View) {
+        button.isEnabled = false
+        thread {
+            val ok = api.takePhoto()
+            runOnUiThread {
+                button.isEnabled = true
+                Toast.makeText(this, if (ok) "Foto guardada en Actividad" else "No se pudo hacer la foto", Toast.LENGTH_SHORT).show()
+                if (ok) refreshCameraAndCalls()
+            }
+        }
     }
 
     override fun onPause() {
@@ -148,6 +187,7 @@ class MainActivity : AppCompatActivity() {
         thread {
             val hasCam = runCatching { api.hasCamera() }.getOrDefault(false)
             runOnUiThread {
+                findViewById<View>(R.id.btn_photo).visibility = if (hasCam) View.VISIBLE else View.GONE
                 if (hasCam) {
                     // La respuesta llega tarde: si ya se salió de primer plano (onPause paró la cámara),
                     // no arrancar el stream (con la reconexión automática seguiría en segundo plano).
@@ -318,20 +358,11 @@ class MainActivity : AppCompatActivity() {
             h.whenTv.text = if (c.ts > 0) fmt.format(Date(c.ts)) else "—"
             h.stateTv.text = c.label()
             h.photo.setImageDrawable(null)
-            h.photo.setOnClickListener { showPhoto(h.photo) }
+            h.photo.setOnClickListener {
+                // la miniatura ya tiene la imagen entera; sin foto o aun cargando no hace nada
+                (h.photo.drawable as? BitmapDrawable)?.bitmap?.let { photoViewer.show(api, it, c.photoUrl, c.ts) }
+            }
             if (c.photoUrl.isNotBlank()) loadThumb(c.photoUrl, h.photo)
-        }
-
-        /** La foto a pantalla completa (la miniatura ya tiene la imagen entera); un toque la cierra. */
-        private fun showPhoto(thumb: ImageView) {
-            val bmp = (thumb.drawable as? BitmapDrawable)?.bitmap ?: return   // sin foto o aun cargando
-            val dialog = Dialog(this@MainActivity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-            dialog.setContentView(ImageView(this@MainActivity).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setImageBitmap(bmp)
-                setOnClickListener { dialog.dismiss() }
-            })
-            dialog.show()
         }
 
         private fun loadThumb(url: String, iv: ImageView) {

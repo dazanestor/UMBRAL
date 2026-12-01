@@ -131,7 +131,9 @@ function writeMobilesConfig() {
 // Acceso remoto (listener HTTPS): SOLO estos endpoints, y con token de un móvil emparejado.
 const REMOTE_PATHS = ['/api/health', '/api/door/open', '/api/camera/stream.mjpg', '/api/camera/frame.jpg', '/api/snap', '/api/calls', '/api/calls/ack', '/api/device', '/api/cert', '/api/mobiles/fcm', '/api/mobiles/unpair',
   // ajustes del portero manejables desde la app (con token de móvil): volúmenes, timbre, no molestar
-  '/api/audio', '/api/audio/set', '/api/ringtone', '/api/ringtone/set', '/api/dnd', '/api/dnd/set'];
+  '/api/audio', '/api/audio/set', '/api/ringtone', '/api/ringtone/set', '/api/dnd', '/api/dnd/set',
+  // puerta auxiliar, hacer foto y actualizar la pantalla
+  '/api/doors', '/api/camera/snapshot', '/api/ota/check', '/api/ota/update'];
 let CERT_FP = '';
 try { CERT_FP = new crypto.X509Certificate(fs.readFileSync('/var/lib/qvadis/certs/qvadis.crt')).fingerprint256; } catch (e) {}
 // Comparacion en tiempo constante (sobre el hash, asi no depende de la longitud ni del contenido)
@@ -150,7 +152,7 @@ function reqToken(u, req, remote) {
   return remote ? '' : (u.searchParams.get('token') || '');
 }
 // Endpoints remotos que cambian estado: solo POST (un GET se dispara con un simple enlace).
-const REMOTE_POST_ONLY = ['/api/door/open', '/api/audio/set', '/api/ringtone/set', '/api/dnd/set', '/api/calls/ack', '/api/mobiles/fcm', '/api/mobiles/unpair'];
+const REMOTE_POST_ONLY = ['/api/door/open', '/api/audio/set', '/api/ringtone/set', '/api/dnd/set', '/api/calls/ack', '/api/mobiles/fcm', '/api/mobiles/unpair', '/api/camera/snapshot', '/api/ota/update'];
 function remoteOk(u, req) {
   if (!REMOTE_PATHS.includes(u.pathname)) return false;
   if (REMOTE_POST_ONLY.includes(u.pathname) && req.method !== 'POST') return false;
@@ -173,7 +175,7 @@ function fcmAccessToken() {
   return fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=' + jwt })
     .then((r) => r.json()).then((j) => { if (j.access_token) { fcmTok = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }; return j.access_token; } return ''; }).catch(() => '');
 }
-function sendPush(title, body, data) {
+function sendPush(title, body, data, ttl) {
   if (!fcmSA) return;
   const tokens = (CFG.mobiles || []).map((m) => m.fcm).filter(Boolean);
   if (!tokens.length) return;
@@ -182,7 +184,7 @@ function sendPush(title, body, data) {
     tokens.forEach((tk) => {
       // Data-only (sin 'notification'): así onMessageReceived SIEMPRE se ejecuta aunque la app
       // esté en segundo plano o cerrada, y puede despertar el SIP y pintar la llamada. Alta prioridad.
-      const msg = { message: { token: tk, data: Object.assign({ title: String(title), body: String(body) }, data || {}), android: { priority: 'high', ttl: '30s' } } };
+      const msg = { message: { token: tk, data: Object.assign({ title: String(title), body: String(body) }, data || {}), android: { priority: 'high', ttl: ttl || '30s' } } };
       fetch('https://fcm.googleapis.com/v1/projects/' + fcmSA.project_id + '/messages:send', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify(msg) })
         .then((r) => { if (r.status === 401) fcmTok = { token: '', exp: 0 }; }).catch(() => {});   // token de acceso caducado/revocado: renovar en el siguiente envio
     });
@@ -518,7 +520,8 @@ HA = createHA({
     const withPhoto = CALLS.slice().reverse().find((c) => c.photo);
     return { dnd: !!(CFG.dnd && CFG.dnd.enabled), last: CALLS[CALLS.length - 1], photoFile: withPhoto ? path.join(SNAP_DIR, path.basename(withPhoto.photo)) : null };
   },
-  openDoor: (cb) => openDoor('front', (ok) => { console.log('AUDIT apertura puerta=front ok=' + ok + ' origen=homeassistant'); cb(ok); }),
+  getAux: () => { const a = CFG.doors && CFG.doors.aux; return a && a.enabled !== false ? String(a.name || 'Puerta auxiliar') : null; },
+  openDoor: (which, cb) => openDoor(which, (ok) => { console.log('AUDIT apertura puerta=' + which + ' ok=' + ok + ' origen=homeassistant'); cb(ok); }),
   setDnd: (on) => { CFG.dnd = Object.assign({}, CFG.dnd, { enabled: on }); saveConfig(); },
   version: (readFileSafe('/etc/qvadis-version') || '').toString().trim(),
 });
@@ -906,6 +909,7 @@ function handler(req, res, remote) {
   }
   if (u.pathname === '/api/ota/update') {
     if (CFG.ota.enabled === false) return J({ ok: false, disabled: true });
+    if (remote) console.log('AUDIT actualizacion pedida desde un movil: ' + ((mobileByToken(u, req) || {}).name || '?'));
     return otaRun('update', J);
   }
   if (u.pathname === '/api/ota/rollback') { return otaRun('rollback', J); }
@@ -937,7 +941,7 @@ function handler(req, res, remote) {
       name: (u.searchParams.get('name') || 'Puerta auxiliar').slice(0, 24),
       type: u.searchParams.get('type') || 'door',
     };
-    saveConfig(); res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, doors: CFG.doors }));
+    saveConfig(); HA.apply(); res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, doors: CFG.doors }));
   }
 
   if (u.pathname === '/api/diag') {
@@ -1217,6 +1221,11 @@ server.listen(PORT, '127.0.0.1', () => {
   const otaCheck = () => { if (CFG.ota && CFG.ota.enabled === false) return; execFile('sudo', ['-n', '/usr/local/sbin/qvadis-ota', 'check'], { timeout: 25000 }, (e, o) => {
     const t = String(o || ''); const m = /local=(\S+)\s+remota=(\S+)/.exec(t);
     OTA_LAST = { ts: Date.now(), local: m ? m[1] : '?', remote: m ? m[2] : '?', available: /update=si/.test(t), configured: !/remota=\?/.test(t) };
+    // Aviso a los moviles, una sola vez por version
+    if (OTA_LAST.available && CFG.ota.notified !== OTA_LAST.remote) {
+      CFG.ota.notified = OTA_LAST.remote; saveConfig();
+      sendPush('UMBRAL', 'Actualización de la pantalla disponible: ' + OTA_LAST.remote, { type: 'update', version: OTA_LAST.remote }, '86400s');
+    }
   }); };
   setTimeout(otaCheck, 40000);
   setInterval(otaCheck, 12 * 3600 * 1000);

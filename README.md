@@ -206,7 +206,7 @@ El móvil entra automáticamente en el **grupo de llamada**: sonará cuando llam
 App Android nativa que convierte el móvil en un telefonillo del videoportero. Código en [`android/`](android/).
 
 - **Descarga (APK):** [**umbral.apk** (última Release)](https://github.com/dazanestor/UMBRAL/releases/latest/download/umbral.apk) — *release* firmada para `arm64‑v8a`. Instálalo activando *"orígenes desconocidos"* en el móvil.
-- **Qué hace:** recibe la llamada a pantalla completa con el **vídeo de la cámara** de fondo, **atender/colgar/abrir**, manos libres y silencio; **abrir con huella/PIN**; historial con fotos; y un **widget** de apertura rápida. Sigue registrada (servicio en primer plano) con **push FCM** de respaldo.
+- **Qué hace:** recibe la llamada a pantalla completa con el **vídeo de la cámara** de fondo, **atender/colgar/abrir**, manos libres y silencio; **abrir con huella/PIN**; historial con fotos que se **amplían con los dedos** y se pueden **guardar o compartir**; **hacer una foto** con la cámara del portero; la **puerta auxiliar** (si está activada); **instalar las actualizaciones de la pantalla** (con aviso cuando hay una nueva); y un **widget** de apertura rápida. Sigue registrada (servicio en primer plano) con **push FCM** de respaldo.
 - **Emparejar:** **Ajustes → Móviles emparejados → Emparejar** en el panel y **escanea el QR** con la app; se autoconfigura (cuenta SIP, puertos, dominio y huella del certificado).
 - **Compilar / push propio:** ver [**Compilar la app**](#compilar-la-app-e-instalar-el-push-firebase) más abajo.
 - **Licencia:** la app y el APK están bajo **GPLv3** (enlazan Linphone GPLv3) — ver [`android/LICENSE`](android/LICENSE).
@@ -269,6 +269,7 @@ Es **opcional** y viene **desactivado**. La pantalla se conecta a Home Assistant
 - **La cámara** se añade directamente en Home Assistant, con la misma dirección que usa la pantalla.
 - **Alexa y Google Home**: se configuran desde Home Assistant.
 - Si desactivas la opción, el dispositivo desaparece de Home Assistant.
+- Si tienes la **puerta auxiliar** activada, con el permiso de abrir también aparece como otra cerradura.
 
 ---
 
@@ -280,9 +281,14 @@ La eMMC tiene **dos slots** iguales (A/B). Una actualización se instala en el *
 - Soporta también **subir de versión el sistema operativo** (`apt full-upgrade` en el slot inactivo, con copia del boot y rollback). Los módulos del kernel se sincronizan a ambos slots para que el rollback siga siendo válido.
 - Viene configurada para actualizarse desde este repositorio; si haces un *fork*, cambia el `REPO` en `/etc/qvadis-ota.conf`. Se puede desactivar en Ajustes → Actualización.
 
+- **Desde la app:** cuando hay una versión nueva, la app te avisa y puedes instalarla desde **Ajustes → Actualización de la pantalla** (pide tu huella o PIN). La pantalla se reinicia y tarda unos minutos.
+- **Solo se instala lo firmado:** cada versión publicada lleva una firma digital y la pantalla rechaza lo que no coincide con ella. Si haces tu propia copia del proyecto, crea tu clave con `scripts/firmar-ota.sh --nueva-clave` (guarda una copia de la clave privada, que no se sube nunca) y firma cada versión con `scripts/firmar-ota.sh` antes de publicarla.
+- **Registro del sistema:** se conserva al reiniciar (hasta 50 MB), para poder investigar cortes. En la pantalla: `journalctl -t qvadis-red` muestra cada dos minutos si llegan los mensajes de la red.
+
 Herramienta: `qvadis-ota status|check|update|os-upgrade|confirm|rollback`.
 
 ---
+
 
 ## Seguridad
 

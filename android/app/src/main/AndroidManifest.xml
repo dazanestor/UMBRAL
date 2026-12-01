@@ -80,6 +80,15 @@
             </intent-filter>
         </receiver>
 
+        <!-- Compartir una foto con otra app (permiso de lectura solo para esa foto) -->
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/fotos_compartidas" />
+        </provider>
+
         <!-- Push FCM -->
         <service android:name=".push.QvadisFcmService" android:exported="false">
             <intent-filter>

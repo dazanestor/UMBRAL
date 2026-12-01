@@ -11,6 +11,7 @@
 # ESE router en ESA red (SSID): si se cambia, el nuevo tiene que haber respondido alguna vez.
 set -u
 . /usr/local/sbin/qvadis-apply-verify.sh
+/usr/local/sbin/qvadis-net-diag.sh 2>/dev/null || true   # solo anota
 SEEN=/run/qvadis-gw-visto      # ultimo router que ha respondido en este arranque: linea 1 IP, linea 2 SSID
 FAILS=/run/qvadis-gw-fallos    # pasadas seguidas sin respuesta
 gw_ok() { gw=$(qv_gw_ip wlan0); [ -n "$gw" ] && ping -c1 -W2 "$gw" >/dev/null 2>&1; }

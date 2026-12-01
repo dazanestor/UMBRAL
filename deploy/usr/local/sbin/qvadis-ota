@@ -26,6 +26,7 @@ INCOMPLETE=/etc/qvadis-slot-incomplete   # existe en un slot mientras se esta pr
 NETOK=$BOOT/ota-net-ok   # existe si la puerta de enlace respondia al ping ANTES de actualizar
 # La copia de p1 la restaura root: en un directorio de root (antes en /var/lib/qvadis, que es de pi)
 P1BAK=/var/lib/qvadis-ota/p1-backup.tgz
+PUBKEY=/etc/qvadis-ota.pub   # clave publica de quien firma las versiones (scripts/firmar-ota.sh)
 P1DIRTY=$BOOT/ota-p1-dirty   # hay un os-upgrade escribiendo en p1 (si se corta, confirm la restaura)
 # qv_gw_ping_ok (puerta de enlace + ping), compartido con qvadis-net (ver ese fichero)
 . /usr/local/sbin/qvadis-apply-verify.sh
@@ -35,7 +36,7 @@ OVX=(--exclude=wpa_supplicant/ --exclude=ssh/ --exclude=machine-id --exclude=mac
      --exclude=asterisk/pjsip.conf --exclude='asterisk/*secret*' \
      --exclude=qvadis/config.json --exclude=qvadis/calls.json --exclude=NetworkManager/system-connections/)
 RSX=(--exclude=/tmp/* --exclude=/var/tmp/* --exclude=/var/cache/apt/archives/* \
-     '--include=/var/log/**/' '--exclude=/var/log/**' --exclude="$INCOMPLETE"   # logs: solo el arbol de directorios (con su dueño)
+     '--include=/var/log/**/' '--include=/var/log/journal/**' '--exclude=/var/log/**' --exclude="$INCOMPLETE"   # logs: el arbol y el registro del sistema
      --exclude=/mnt/* --exclude=/media/* --exclude=/lost+found)
 
 log(){ echo "$(date '+%F %T') $*" >> "$LOG" 2>/dev/null; echo "$*"; }
@@ -93,13 +94,27 @@ sync_modules_to_other(){
   sync; umount "$MNT" 2>/dev/null || true
 }
 
+# Lo descargado de internet solo se instala si MANIFEST (huellas de VERSION y deploy/) esta firmado con la clave
+# de $PUBKEY y coincide fichero a fichero (ni cambiados, ni de mas, ni enlaces). SRC_DIR local no se comprueba.
+verify_src(){ local d="$1"
+  [ -f "$PUBKEY" ] || { log "AVISO: no hay $PUBKEY: no se comprueba la firma"; return 0; }
+  [ -f "$d/MANIFEST" ] && [ -f "$d/MANIFEST.sig" ] || { log "la descarga no esta firmada: se rechaza"; return 1; }
+  openssl pkeyutl -verify -pubin -inkey "$PUBKEY" -rawin -in "$d/MANIFEST" -sigfile "$d/MANIFEST.sig" >/dev/null 2>>"$LOG" \
+    || { log "firma no valida: se rechaza"; return 1; }
+  [ -d "$d/deploy" ] && [ -z "$(find "$d/deploy" "$d/VERSION" ! -type f ! -type d)" ] || { log "la descarga contiene enlaces o ficheros especiales: se rechaza"; return 1; }
+  (cd "$d" && sha256sum --quiet --strict -c MANIFEST) >>"$LOG" 2>&1 || { log "algun fichero no coincide con lo firmado: se rechaza"; return 1; }
+  [ "$(cd "$d" && find VERSION deploy -type f | LC_ALL=C sort)" = "$(sed 's/^[0-9a-f]\{64\}  //' "$d/MANIFEST" | LC_ALL=C sort)" ] \
+    || { log "hay ficheros que no estan en lo firmado: se rechaza"; return 1; }
+  log "firma correcta"; }
+
 fetch_src(){ local dest="$1"
   if [ -n "$SRC_DIR" ] && [ -d "$SRC_DIR" ]; then cp -a "$SRC_DIR"/. "$dest"/ && return 0; return 1; fi
   [ -n "$REPO" ] || { log "sin REPO ni SRC_DIR"; return 1; }
   log "descargando $REPO@$BRANCH"
   local tgz; tgz=$(mktemp /tmp/qvadis-ota.XXXXXX) || return 1
   curl -fsSL -A "qvadis-ota" "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" -o "$tgz" || { rm -f "$tgz"; return 1; }
-  tar -xzf "$tgz" -C "$dest" --strip-components=1; local rc=$?; rm -f "$tgz"; return $rc; }
+  tar -xzf "$tgz" -C "$dest" --strip-components=1; local rc=$?; rm -f "$tgz"; [ "$rc" = 0 ] || return $rc
+  verify_src "$dest"; }
 # Mismo saneado que local_version(): un espacio/tab suelto en el VERSION del repo (local o remoto)
 # no debe hacer que cmd_check crea que hay una actualizacion cuando el contenido es el mismo.
 remote_version(){ local v
