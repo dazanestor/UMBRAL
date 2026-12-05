@@ -283,7 +283,7 @@ La eMMC tiene **dos slots** iguales (A/B). Una actualización se instala en el *
 
 - **Desde la app:** cuando hay una versión nueva, la app te avisa y puedes instalarla desde **Ajustes → Actualización de la pantalla** (pide tu huella o PIN). La pantalla se reinicia y tarda unos minutos.
 - **Solo se instala lo firmado:** cada versión publicada lleva una firma digital y la pantalla rechaza lo que no coincide con ella. Si haces tu propia copia del proyecto, crea tu clave con `scripts/firmar-ota.sh --nueva-clave` (guarda una copia de la clave privada, que no se sube nunca) y firma cada versión con `scripts/firmar-ota.sh` antes de publicarla.
-- **Registro del sistema:** se conserva al reiniciar (hasta 50 MB), para poder investigar cortes. En la pantalla: `journalctl -t qvadis-red` muestra cada dos minutos si llegan los mensajes de la red.
+- **Registro del sistema:** se conserva al reiniciar (hasta 50 MB), para poder investigar cortes. En la pantalla: `journalctl -t qvadis-red` muestra cada dos minutos si llegan los mensajes de la red. Si dejan de llegar (fallo conocido del adaptador WiFi tras renovar el router la clave), la pantalla reconecta la WiFi sola.
 
 Herramienta: `qvadis-ota status|check|update|os-upgrade|confirm|rollback`.
 

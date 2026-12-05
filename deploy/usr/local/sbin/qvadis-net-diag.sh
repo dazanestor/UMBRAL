@@ -1,8 +1,11 @@
 #!/bin/sh
-# Diagnostico de cortes: anota en el registro del sistema lo que la pantalla RECIBE desde la pasada anterior.
-# Visto en la placa: llegaba al router (ping ok) pero otros equipos no la encontraban. Si "arp" y "difusion" se
-# quedan en +0 durante el corte, no le llegan los mensajes generales; si siguen subiendo, el problema esta en la red.
-# Consultar: journalctl -t qvadis-red
+# Anota en el registro del sistema lo que la pantalla RECIBE desde la pasada anterior (journalctl -t qvadis-red) y
+# repara un fallo conocido del adaptador WiFi (rtl8xxxu): tras la renovacion de la clave de grupo que hace el router
+# (cada 24 h) deja de recibir difusion y multidifusion. Sigue llegando al router (ping ok), pero los demas equipos ya
+# no la encuentran (no reciben su respuesta ARP) y deja de verse en la red. Medido en la placa el 2026-12-02:
+# 17:20:53 renovacion de clave, 17:22 ultimo paquete general en tres dias. Reasociar la WiFi lo arregla al instante.
+# Si en esta red ya han llegado paquetes generales y durante 3 pasadas seguidas no llega ninguno, se reasocia (como
+# mucho una vez cada 30 min, por si la red estuviera simplemente en silencio).
 set -u
 PREV=/run/qvadis-net-diag
 nft list table arp qvadis_diag >/dev/null 2>&1 || nft -f - <<'EOF' 2>/dev/null
@@ -25,3 +28,17 @@ gw=$(ip -4 route show default dev wlan0 2>/dev/null | awk '/default/{print $3; e
 ok=no; [ -n "$gw" ] && ping -c1 -W2 "$gw" >/dev/null 2>&1 && ok=si
 sig=$(/sbin/iw dev wlan0 link 2>/dev/null | awk '/signal/{print $2}')
 logger -t qvadis-red "router=$ok senal=${sig:-?} arp=+$((arp - parp)) difusion=+$((bcast - pbcast)) multidifusion=+$((mcast - pmcast))"
+
+# ---- recuperacion
+SEEN=/run/qvadis-difusion-vista; ZERO=/run/qvadis-difusion-cero; LAST=/run/qvadis-difusion-reasociada
+gen=$(( (bcast - pbcast) + (mcast - pmcast) ))
+if [ "$gen" -gt 0 ]; then : > "$SEEN"; rm -f "$ZERO"; exit 0; fi
+[ -e "$SEEN" ] || exit 0
+n=$(( $(cat "$ZERO" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$ZERO"
+[ "$n" -ge 3 ] || exit 0
+now=$(cut -d. -f1 /proc/uptime); last=$(cat "$LAST" 2>/dev/null || echo -99999)
+[ $((now - last)) -ge 1800 ] || exit 0
+/usr/sbin/wpa_cli -i wlan0 status 2>/dev/null | grep -q wpa_state=COMPLETED || exit 0   # sin asociar actua wifi-reset
+echo "$now" > "$LAST"; rm -f "$ZERO"
+logger -t qvadis-red "no llegan mensajes generales desde hace $n pasadas: reasocio la WiFi"
+/usr/sbin/wpa_cli -i wlan0 reassociate >/dev/null 2>&1
