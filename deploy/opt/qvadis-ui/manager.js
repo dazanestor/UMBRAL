@@ -40,8 +40,11 @@ const STREET_CARD = cardOnPort('1-1.3') || '1'; // calle
 const SNAP_DIR = '/var/lib/qvadis/snaps';
 try { fs.mkdirSync(SNAP_DIR, { recursive: true }); } catch (e) {}
 // Captura 1 fotograma de la camara configurada (MJPEG/HTTP o RTSP) con ffmpeg.
+let snapBusy = false;   // una captura a la vez: cada una lanza un ffmpeg (hasta 12 s) y la pulsacion repetida o un movil insistente saturaria la placa
 function snapCamera(cb) {
   if (!CFG.camera || !CFG.camera.enabled || !CFG.camera.url) return cb(null);
+  if (snapBusy) return cb(null);
+  snapBusy = true;
   const name = Date.now() + '.jpg';
   const out = path.join(SNAP_DIR, name);
   const url = CFG.camera.url;
@@ -49,6 +52,7 @@ function snapCamera(cb) {
   if (/^rtsp:/i.test(url)) args.push('-rtsp_transport', 'tcp');
   args.push('-i', url, '-frames:v', '1', '-q:v', '4', '-f', 'image2', out);
   execFile('ffmpeg', args, { timeout: 12000 }, (e) => {
+    snapBusy = false;
     if (e || !fs.existsSync(out)) return cb(null);
     pruneRetention();
     cb(name);

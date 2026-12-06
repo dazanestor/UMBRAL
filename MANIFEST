@@ -1,4 +1,4 @@
-947ac98ac0fdfefcb8cdf7026fada5976491eddb3821494cf60d567b65f0282b  VERSION
+a11c7a19f03266a57425a0f108ddca9bb792712d2ee7e90cf67b04a42059d85f  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -37,7 +37,7 @@ a795be35ce49b84ae339bc18cb2eb5b0350f1a1574cc475040dbafa3f0a17bbf  deploy/etc/wpa
 1f15dae95db030ee1163d5df8998b655fa44d9d589c7c8c045270a73d8d687c7  deploy/opt/qvadis-ui/ha-mqtt.js
 4287285f77829e20b51c9cbf1b09f81dda54bc35dacb07e2098f8752d0254c15  deploy/opt/qvadis-ui/intercom-off.sh
 cde6395054184bfb872cd953b0c926cdd28a736902c7358ca5bfc36885d82d9b  deploy/opt/qvadis-ui/intercom-on.sh
-a25f081deaecb06ff9b83b48f33c60de569a418fc8d717c9c4d20b0afd53eaea  deploy/opt/qvadis-ui/manager.js
+2af09076b99dd482bcab7142cd4a5110b8070dbd7a59a45debee4627c95b91a7  deploy/opt/qvadis-ui/manager.js
 3ef310ea6ede0b5b012c10c141b8663aa2e94d5a02929904add1d07a935a2e7d  deploy/opt/qvadis-ui/sounds/LICENCIAS.txt
 4670c3fafce6d7c3e279418767ccf58fa89bebf4f32bd79eb91865afaebc00ab  deploy/opt/qvadis-ui/sounds/r_Antiguo.wav
 b32f4f17f02886c67480be9309a2b79c644536c93318eda06bf0c9eab6af59ba  deploy/opt/qvadis-ui/sounds/r_Ding_dong.wav
@@ -57,7 +57,7 @@ f7540f9f3ae4096e2b239d9d237b4f43260a9dd0f698a64b19895634cdd5c95a  deploy/root/.b
 10ef25c582c8dc64c601d8c5b3cd1ea791bc734e9251f45e951d7f79514e0187  deploy/usr/local/sbin/qvadis-apply-verify.sh
 dab8046cd3741cd51d5d5124ce2cdaba6f875e680533b437214eb849c236f3e5  deploy/usr/local/sbin/qvadis-net
 ec7c919c591d9d78291b8a9125a1af659d2bae2a3e95c146c5d65093bd5b0ada  deploy/usr/local/sbin/qvadis-net-diag.sh
-76715e90c2fdd2ccface4d1e95230e59292224bb0a5004975316b83ef5fb1846  deploy/usr/local/sbin/qvadis-ota
+b4be532ba7434ba60ecc884d8fb66dc8411d5d706519d69db86227744d43b8b2  deploy/usr/local/sbin/qvadis-ota
 d1007f70b28eb42d9d43758d09726dd2558f84aa823bc2009f708e90e35dfc5a  deploy/usr/local/sbin/qvadis-wifi
 32e89a93b943190a4e07975117a135f3fb534d61aa57e3c3c68b2cc2d61cbca2  deploy/usr/local/sbin/qvadis-wifi-reset.sh
 392b6c6e618554bbbd7772b311d47f39d4d3ebad76652f5ec881f4c3b53ad449  deploy/usr/share/plymouth/themes/umbral/logo.png

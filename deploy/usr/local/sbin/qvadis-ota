@@ -113,7 +113,12 @@ fetch_src(){ local dest="$1"
   log "descargando $REPO@$BRANCH"
   local tgz; tgz=$(mktemp /tmp/qvadis-ota.XXXXXX) || return 1
   curl -fsSL -A "qvadis-ota" "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" -o "$tgz" || { rm -f "$tgz"; return 1; }
-  tar -xzf "$tgz" -C "$dest" --strip-components=1; local rc=$?; rm -f "$tgz"; [ "$rc" = 0 ] || return $rc
+  # La firma viaja dentro de la descarga, asi que se extrae antes de verificarla: solo ficheros y carpetas normales
+  # (un enlace simbolico seguido de un fichero "a traves" de el escribiria fuera del directorio temporal).
+  if tar -tzvf "$tgz" 2>/dev/null | grep -qv '^[-d]' || tar -tzf "$tgz" 2>/dev/null | grep -qE '(^|/)\.\.(/|$)|^/'; then
+    log "la descarga contiene enlaces, ficheros especiales o rutas peligrosas: se rechaza"; rm -f "$tgz"; return 1
+  fi
+  tar -xzf "$tgz" -C "$dest" --strip-components=1 --no-same-owner; local rc=$?; rm -f "$tgz"; [ "$rc" = 0 ] || return $rc
   verify_src "$dest"; }
 # Mismo saneado que local_version(): un espacio/tab suelto en el VERSION del repo (local o remoto)
 # no debe hacer que cmd_check crea que hay una actualizacion cuando el contenido es el mismo.
