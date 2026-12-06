@@ -1,4 +1,6 @@
 [Unit]
+# Sin limite de reinicios: con el limite por defecto (5 en 10 s) un fallo repetido lo dejaba parado para siempre
+StartLimitIntervalSec=0
 Description=Qvadis kiosk (cog WPE sobre DRM/KMS)
 After=qvadis-manager.service
 Wants=qvadis-manager.service

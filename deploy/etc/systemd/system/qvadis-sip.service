@@ -1,4 +1,6 @@
 [Unit]
+# Sin limite de reinicios: con el limite por defecto (5 en 10 s) un fallo repetido lo dejaba parado para siempre
+StartLimitIntervalSec=0
 Description=Qvadis panel SIP UA (baresip, auto-answer)
 After=asterisk.service pigpiod.service
 Wants=asterisk.service pigpiod.service

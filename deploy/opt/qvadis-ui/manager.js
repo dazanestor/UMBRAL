@@ -1194,6 +1194,13 @@ try {
   httpsServer = https.createServer(tlsOpt, (req, res) => safeHandle(req, res, true));
 } catch (e) { console.error('HTTPS deshabilitado (falta cert en /var/lib/qvadis/certs):', e.message); }
 
+// Sin 'error' en el servidor, un puerto ocupado (EADDRINUSE) acababa en 'uncaughtException' (solo se registra): el proceso
+// seguia vivo SIN escuchar, el panel se quedaba sin backend y systemd no lo reiniciaba. Se sale y systemd lo relanza.
+server.on('error', (e) => { console.error('servidor HTTP:', e.code || e.message, '-> salgo para que systemd me relance'); process.exit(1); });
+if (httpsServer) httpsServer.on('error', (e) => {   // el acceso remoto no debe tumbar el panel: se reintenta
+  console.error('servidor HTTPS:', e.code || e.message, '-> reintento en 15 s');
+  setTimeout(() => { try { httpsServer.listen(8443, '0.0.0.0'); } catch (x) {} }, 15000).unref();
+});
 server.listen(PORT, '127.0.0.1', () => {
   // HTTP solo en localhost (lo usa el kiosco); el acceso remoto va por HTTPS :8443 con token
   console.log('qvadis manager escuchando en 127.0.0.1:' + PORT);
