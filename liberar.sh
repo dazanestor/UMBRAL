@@ -7,7 +7,7 @@
 #  - OPERACION DE IDA: el boot (p1) es compartido y pequeno (64 MB). Al poner el firmware
 #    de RPi OS, el arranque del stock (p2) DEJA DE FUNCIONAR. No hay rollback al stock sin
 #    re-flashear con una IO board. EL UNICO SEGURO ES EL BACKUP COMPLETO de la eMMC.
-#  - NO PROBADO en una pantalla real. Se ha probado la logica en un disco simulado (ver README).
+#  - Probado en una pantalla de fabrica real (y antes, la logica, en un disco simulado).
 #  - Ejecutar como root en el stock, por SSH. Las credenciales/clave de acceso al stock
 #    NO se incluyen aqui: consiguelas por tus medios (foros/comunidad) y usalas solo en tu equipo.
 #

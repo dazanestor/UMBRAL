@@ -105,7 +105,7 @@ sudo BUNDLE=/ruta/rpios-bundle.tar ./liberar.sh
 
 `liberar.sh` te pide la contraseña del usuario `pi` y tu WiFi, y deja la pantalla lista para entrar por SSH (la placa **no tiene Ethernet**: sin WiFi no podrías entrar). Tras reiniciar (tarda ~1 min), entra con **`pi`** y **la contraseña que escribiste** (no se guarda en ningún sitio: apúntala): `ssh pi@raspberrypi.local` o la IP que tu router le asigne. Después sigue con el paso 2.
 
-> **Estado:** `liberar.sh` aún no se ha probado en una pantalla de fábrica real.
+> **Estado:** `liberar.sh` se ha probado en una pantalla de fábrica real.
 
 > ⚠️ **Operación de ida.** El boot (p1) es compartido: al poner el firmware de RPi OS, el sistema de fábrica deja de arrancar. **Haz un backup completo antes** (desde tu PC):
 > ```bash
@@ -337,7 +337,7 @@ docs/              Documentación, capturas (docs/screenshots/) y logotipo de ma
 
 - **App Android nativa (UMBRAL)**: **implementada**, en [`android/`](android/) (Kotlin; Linphone SIP‑TLS/SRTP, OkHttp con pinning, FCM, ZXing). Compila con `android/build.sh` (JDK 17 + Gradle portables) → APK `arm64‑v8a`. Backend completo: SIP‑TLS/SRTP, HTTPS con token + pinning (puerta/cámara), push FCM al sonar, datos de emparejamiento por QR (token, huella del cert, puertos, dominio).
 - **QDS (Fermax)**: integración no implementada (requiere el módulo físico).
-- **`liberar.sh` e `install.sh`** aún no se han probado en una pantalla de fábrica real. La liberación es de ida: si te equivocas con el WiFi, la pantalla queda sin red.
+- **`liberar.sh` e `install.sh`** se han probado en una pantalla de fábrica real. Aun así, la liberación es de ida: si te equivocas con el WiFi, la pantalla queda sin red.
 - **CGNAT**: si tu operador no te da IP pública, el acceso por puertos no funciona; haría falta VPN/malla o un relay (no incluido).
 
 ---
