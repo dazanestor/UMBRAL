@@ -1,0 +1,2 @@
+# Sin ahorro de energia USB: el concentrador y lo que cuelga de el (WiFi, audio) nunca se suspenden.
+ACTION=="add", SUBSYSTEM=="usb", TEST=="power/control", ATTR{power/control}="on"

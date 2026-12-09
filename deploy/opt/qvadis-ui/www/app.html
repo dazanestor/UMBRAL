@@ -1998,9 +1998,9 @@ h2.title{font-size:26px}
 .doors #home-aux .slide{grid-column:1;grid-row:2}
 .doors .talk-btn{grid-column:2;grid-row:1;width:auto;height:auto;align-self:stretch;justify-self:stretch;border-radius:32px}
 #s-home.two-doors .doors .talk-btn{grid-row:1 / span 2}
-.slide .lbl .dn::before{content:' · '}
-/* en vertical la principal solo lleva su nombre si el usuario lo ha cambiado (el boton de llamada le quita ancho) */
-.slide[data-door="principal"] .lbl .dn:not(.cu){display:none}
+/* Las dos puertas igual en vertical y en horizontal: "Desliza para abrir" y debajo el nombre en negrita */
+#s-home .slide .lbl{line-height:1.25;padding-left:68px;padding-right:10px;text-align:center}
+#s-home .slide .lbl .dn{display:block;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* El PIN de Ajustes ocupa TODA la pantalla (vertical y horizontal): sin las franjas que dejaba el alto maximo de los cuadros */
 #pinmodal{background:var(--bg,#0e1116)}
 #pinmodal .box{max-height:none!important;height:100%!important;border-radius:0}

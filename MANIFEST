@@ -1,4 +1,4 @@
-bd9662920bf567a2a44152f92477b04244f1863d1cc8ca589b6e31ad23d513da  VERSION
+3e85396def82dddb59d9948be5d7d291c87f50f2e4399179a24db4a2d57078ca  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -14,6 +14,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  deploy/etc/clo
 8a726aa9dbe59a2f08a4700959e892611d7f34150bf4e0f8086257de8001626d  deploy/etc/fail2ban/jail.local
 233b701ca48cd8de17a11a656f3427fae4fbb05e548d4735be2356d135f01f38  deploy/etc/initramfs-tools/modules
 c19c07db984598112f44383f30f572b787aee21b3dd02635e43c17d46390d052  deploy/etc/modprobe.d/qvadis-no-bt.conf
+bce5303c7ec32a226947a8e065f4fa421d62f4a32f675fe886cdcbc2b8a87754  deploy/etc/modules-load.d/qvadis-wifi.conf
 e9cc27a74ad507e1c9928906c7b7bbc05f5cec3168ef48005df707ea38c4cb4d  deploy/etc/nftables.conf
 a4e2612bd9d9a7ed589e95703cc7722a1a8227000e6fa51cc2d0370d98d31d49  deploy/etc/qvadis-ota.conf
 4a8dd63ffca56db86ada3e746e91673fd31485c34830d665f96494f11bd20381  deploy/etc/qvadis-ota.pub
@@ -31,6 +32,9 @@ b984d48bc148c21f0e9c814b7a1a3773f2f978536ebb37c48f73f33344924c19  deploy/etc/sys
 e83feedc8db3ffc028bf2a8d2f28e52781194e1ef6f90f4d12733ca73128bc87  deploy/etc/systemd/system/qvadis-wifi-powersave.service
 bef4194e42b29a987d8aa8a83a38496b45805555871c57f0bf2e6ef2c05f32ff  deploy/etc/systemd/system/qvadis-wifi-reset.service
 81888d43d339dfadfcdfa5361d5c57e1fab05241408ed88d363bd283a199d8d2  deploy/etc/systemd/system/qvadis-wifi-reset.timer
+db923cdc901c1a6b291853a525dc7d68da5f3193d7110e3d7d58261a6f627cd7  deploy/etc/systemd/system/wpa_supplicant@.service.d/qvadis-early.conf
+7000e1b5ed09113078de4172f3ee1ddbfccd118b64e0df66a1b2cb0a404d8f64  deploy/etc/tmpfiles.d/qvadis-usb.conf
+562f904d938423aad29dd06691b79574cc9e401196f4763a2c191e7f2ef57f75  deploy/etc/udev/rules.d/90-qvadis-usb-power.rules
 a795be35ce49b84ae339bc18cb2eb5b0350f1a1574cc475040dbafa3f0a17bbf  deploy/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
 5454f9422f7250e81b06246b636613389f7de32d03ba9c9d0e75e1728a9679eb  deploy/opt/qvadis-ui/audio-aec-up.sh
 52dd5af21fc4c37d74fe640a3c86473b88ac90a31d9f53b2aa66b111468c8188  deploy/opt/qvadis-ui/audio-gpio-on.sh
@@ -49,7 +53,7 @@ e4522f05c673a67a7e10368113fb019e21c659eda323b952e2ebd2cf6e71a4c1  deploy/opt/qva
 5828b300a8bd2d320f8014edcf48b5465175572108c3a40838718f8bb1ecd27e  deploy/opt/qvadis-ui/sounds/r_Tres_notas.wav
 0c0945efa9ba93141e834ed61a2450a2755627e3485fecf67ba2cb5c3a985709  deploy/opt/qvadis-ui/sounds/r_Westminster.wav
 11f74c11d3489141462dec3e990397494d3cd354ff5fd0a9590e7eb7868e165c  deploy/opt/qvadis-ui/sounds/ring.wav
-ad24567868503305346096aaec598b0fdad9cf3b07293a505d4a4959a598695b  deploy/opt/qvadis-ui/www/app.html
+4ab74e9a07c52fcdf35fb20852ced3533c7285314e1d41597c117053cfe65781  deploy/opt/qvadis-ui/www/app.html
 cd2a671fe6c17b010b36766e602299fc60f819d6e214f26026e8af473ecdbf09  deploy/opt/qvadis-ui/www/index.html
 3b7e4674ab4475e8b748e5f1f9da9e2bc48769ad7e856f1d4a68997014f94eca  deploy/opt/qvadis-ui/www/vendor/simple-keyboard.css
 cc008a4b8531ef776eaa06550494134f16947e6e0c6e8701f9bf70c65dd0e46d  deploy/opt/qvadis-ui/www/vendor/simple-keyboard.js
