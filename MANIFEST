@@ -1,4 +1,4 @@
-8edd6a632f82cfa6ac40e072c431a0cba6d2a60f5825197d29eea82a6b697dbf  VERSION
+1467e7f1db65d4474a2d7f693abb00824937cd7d42855c7e8de44576ce6ca5db  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -21,6 +21,7 @@ a4e2612bd9d9a7ed589e95703cc7722a1a8227000e6fa51cc2d0370d98d31d49  deploy/etc/qva
 5a926da4b01368f2b9fe3630b3d51c894164370e440cb130c8cdbcd343ff9c6d  deploy/etc/sysctl.d/99-qvadis.conf
 8738673aca454ddd40494b3b1994a9521bd82a6e4fac6a5e8f0f3dc8549c14d4  deploy/etc/systemd/journald.conf.d/99-qvadis.conf
 4ef758c20bbd5bb5eb828e422ff0733eecb7c9e0b53cc69a9086e50d9943b05e  deploy/etc/systemd/system/emergency.service.d/qvadis-ota.conf
+a42434f8ed9f29b654aadb23823a90901e67d4fccf88fee5c40897e464301aed  deploy/etc/systemd/system/fail2ban.service.d/qvadis.conf
 43f82580c1e2ac9ecb6270e9d09e0e3438c2c44a44a3367bd4422f88cf546b0d  deploy/etc/systemd/system/qvadis-kiosk.service
 8e375a7d568f4a65971969de8d6ea621d4b83a671fdc05ca0f20c6381e66c0ce  deploy/etc/systemd/system/qvadis-manager.service
 60245af8596cef4d71b6b7d300ace9da9e1f7ef81b77f7690db3ed7beaa24e26  deploy/etc/systemd/system/qvadis-ota-confirm.service
