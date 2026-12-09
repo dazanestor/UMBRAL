@@ -1988,8 +1988,11 @@ h2.title{font-size:26px}
 })();
 </script>
 <style id="qv-landscape">
-/* Sin iconos de SIP y WiFi en ninguna pantalla */
-.statusbar{display:none!important}
+/* Sin iconos de SIP y WiFi en ninguna pantalla. Solo queda, flotando arriba a la derecha y sin ocupar sitio, el aviso de
+   "No molestar" cuando esta activo (el timbre no suena) */
+.statusbar{position:absolute!important;top:6px;right:10px;left:auto!important;width:auto!important;padding:0!important;grid-column:auto!important;grid-row:auto!important;z-index:55;pointer-events:none;background:none!important}
+.statusbar .chip:not(#dnd-chip){display:none!important}
+#dnd-chip{background:rgba(0,0,0,.6);padding:3px 9px;border-radius:12px;font-weight:600}
 /* Aviso rojo superpuesto arriba cuando falta la WiFi o el registro SIP (vertical y horizontal) */
 #qv-alert{position:absolute;top:0;left:0;right:0;z-index:60;background:#d93a3a;color:#fff;font-weight:600;font-size:14px;line-height:1.2;text-align:center;padding:7px 12px;box-shadow:0 2px 12px rgba(0,0,0,.55);pointer-events:none}
 #qv-alert[hidden]{display:none}
