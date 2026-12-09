@@ -20,9 +20,23 @@
     display:flex; align-items:center; justify-content:center;
     transition:opacity .45s ease; opacity:1;
   }
+  /* Horizontal: la pantalla se instala apaisada (800x480): sin girar, el iframe ocupa todo */
+  html.h #app{top:0; left:0; width:100%; height:100%; transform:none;}
+  /* el logo viene girado para el montaje vertical: apaisado se gira 90 grados para verse derecho */
+  html.h #splash img{transform:rotate(90deg);}
   #splash.hide{opacity:0;}
   #splash img{display:block;}
 </style>
+<script>
+  /* Orientacion elegida en Ajustes: se aplica ya con lo ultimo guardado (sin parpadeo) y se confirma con el servidor */
+  (function(){
+    var d=document.documentElement;
+    function set(o){ d.classList.toggle('h', o==='horizontal'); try{ localStorage.setItem('qv-orient',o); }catch(e){} }
+    try{ set(localStorage.getItem('qv-orient')||'vertical'); }catch(e){}
+    window.qvSetOrientation=set;   // lo llama Ajustes (el iframe es del mismo origen)
+    fetch('/api/screen').then(function(r){return r.json();}).then(function(s){ set(s.orientation||'vertical'); }).catch(function(){});
+  })();
+</script>
 </head>
 <body>
   <iframe id="app" src="app.html"></iframe>

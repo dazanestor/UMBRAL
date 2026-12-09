@@ -38,13 +38,15 @@ Este proyecto sustituye el sistema de fábrica por **Raspberry Pi OS Lite** + un
 
 ## Qué hace
 
-- **Pantalla táctil** 800×480 (rotada), con kiosco a pantalla completa.
+- **Pantalla táctil** 800×480, en **vertical u horizontal** (se elige en Ajustes), con kiosco a pantalla completa.
+- **Aviso en pantalla**: si falta la WiFi o el registro de llamadas, aparece una **franja roja** arriba, en vertical y en horizontal, hasta que se recupera.
 - **Videoportero**: cuando llaman desde la calle **suena en la pantalla y en los móviles** a la vez; se contesta en cualquiera, se habla y **se abre la puerta**.
 - **Llamadas recientes** con **foto del visitante** (autocaptura al sonar; se guardan **30 días**).
 - **Cámara IP externa opcional** — el equipo **no incluye cámara**; hay que instalar una **cámara IP** (en la puerta/calle). Admite **MJPEG**, **snapshot JPEG por HTTP** o **RTSP** (transcodificado en la placa con ffmpeg). Añadir una cámara convierte el portero (solo audio) en un **videoportero completo**: la imagen aparece en Inicio y de fondo en la llamada (panel y app). Si no hay cámara, se muestra **el tiempo**.
-- **Puertas**: principal + auxiliar (relé) por GPIO.
-- **Ajustes en pantalla** (teclado táctil): WiFi (con búsqueda), fecha/hora (auto o manual), brillo/apagado por inactividad y proximidad, volumen y micrófono, PIN, No molestar, acceso remoto/DDNS, actualizaciones.
+- **Puertas**: principal + auxiliar (relé) por GPIO, cada una con el **nombre que quieras**.
+- **Ajustes en pantalla** (teclado táctil): WiFi (con búsqueda), fecha/hora (auto o manual), brillo/apagado por inactividad y proximidad, volumen, **tono del timbre** y micrófono, PIN, No molestar, acceso remoto/DDNS, actualizaciones.
 - **Emparejar móviles** desde la pantalla: cada emparejamiento crea una **cuenta SIP** nueva con su **QR**.
+- **Home Assistant** (opcional, por MQTT): timbre, última foto, última llamada y No molestar; la puerta solo si lo permites.
 - **Acceso remoto** autoalojado (SIP‑TLS cifrado, HTTPS con token, push FCM) para contestar y abrir desde fuera de casa.
 - **Actualizaciones OTA A/B** con **rollback automático** (si una actualización falla, el equipo vuelve solo a la versión anterior). Incluye subir de versión el propio sistema operativo.
 
@@ -65,6 +67,12 @@ Con cámara configurada — panel:
 | Inicio con cámara | Llamada |
 |:---:|:---:|
 | ![Inicio con cámara](docs/screenshots/07-inicio-camara.png) | ![Llamada en el panel](docs/screenshots/08-llamada-camara.png) |
+
+Modo horizontal (800×480):
+
+| Inicio | Ajustes |
+|:---:|:---:|
+| ![Inicio en horizontal](docs/screenshots/13-horizontal-inicio.png) | ![Ajustes en horizontal](docs/screenshots/14-horizontal-ajustes.png) |
 
 App móvil (Android):
 
@@ -166,7 +174,8 @@ sudo ./install.sh --answers config.local --yes
 
 ### Inicio
 - **Fecha y hora**, **el tiempo** (según tu ubicación) y, si hay cámara, su imagen.
-- Botón **Teléfono**: llamadas recientes (con foto) y móviles emparejados.
+- **Deslizables de apertura**, uno por puerta y con su nombre, y un botón de llamada a su lado.
+- En horizontal, la mitad izquierda lleva la hora, el tiempo y las aperturas, y la derecha la cámara (o la previsión si no hay cámara).
 
 ### Cuando llaman a la puerta
 Aparece una tarjeta **a pantalla completa** con el **vídeo de la cámara** de fondo (si hay): **Atender**, **Rechazar** y **Abrir**. Suena a la vez en los **móviles emparejados** y contesta quien lo haga primero. Durante la llamada puedes **Silenciar** tu micrófono (la calle deja de oírte), **Abrir** la puerta, **Colgar** o **hacer una Foto**. Si **atiendes en la pantalla**, se **corta la llamada a los móviles** (y al revés).
@@ -177,12 +186,12 @@ Toca el icono de ajustes. Todo se escribe con el **teclado en pantalla**.
 > 🔒 **Ajustes está protegido por PIN.** El firmware se instala con un **PIN de fábrica `1234`**, por lo que **Ajustes pide el PIN siempre** (es la entrada a toda la configuración; dentro no se vuelve a pedir). **Cámbialo en la primera instalación** (Ajustes → Seguridad · PIN).
 - **WiFi**: muestra la red conectada; **Buscar redes** y cambiar escribiendo nombre + contraseña.
 - **Fecha y dispositivo**: hora automática (NTP) o **manual** si la desactivas; info del equipo.
-- **Pantalla**: brillo, apagado por inactividad y despertar por proximidad (PIR).
-- **Volumen** (reproduce un tono al ajustar) y **micrófono** (volumen + prueba).
+- **Pantalla**: brillo, apagado por inactividad, despertar por proximidad (PIR) y **orientación** (vertical u horizontal): elige *Horizontal* si instalas la pantalla apaisada; el cambio es inmediato y el diseño se reorganiza (menú a la izquierda y contenido en columnas).
+- **Volumen** (reproduce un tono al ajustar), **tono del timbre** (8 tonos de uso libre; suenan al elegirlos) y **micrófono** (volumen + prueba).
 - **Seguridad · PIN**: cambia el PIN. **De fábrica es `1234`** y, como el firmware siempre trae PIN, **la entrada a Ajustes lo pide siempre**. Cámbialo al instalar.
 - **No molestar**: silencia el timbre (manual o por horario).
 - **Móviles emparejados**: lista de móviles y **Emparejar** (QR). Quitar con la ✕.
-- **Puerta auxiliar**: activa/renombra la 2ª puerta (relé). Al activarla aparece su deslizable en Inicio.
+- **Puertas**: pon nombre a la puerta principal y a la auxiliar, y activa la auxiliar (relé) si la tienes. Los nombres salen en Inicio, en la cámara, en las llamadas y en Home Assistant; al activar la auxiliar aparece su deslizable en Inicio.
 - **Cámara**: opcional y **externa** (el equipo no trae cámara). Pega la **URL del stream** de una **cámara IP**: **MJPEG**, **snapshot JPEG por HTTP** o **RTSP** (se transcodifica en la placa). Con cámara, la imagen se ve en Inicio y de fondo al llamar — convierte el portero en un **videoportero completo**. Sin cámara, Inicio muestra el tiempo.
 - **Acceso remoto**: dominio/DDNS, IP pública y estado del push (ver abajo).
 - **Home Assistant**: conecta la pantalla con tu Home Assistant (opcional, ver abajo).
@@ -265,7 +274,7 @@ Es **opcional** y viene **desactivado**. La pantalla se conecta a Home Assistant
 2. En la pantalla: **Ajustes → Home Assistant**. Escribe la dirección del servidor, el usuario y la contraseña, activa **Activar** y pulsa **Guardar**. Debe aparecer **Conectado**.
 3. En Home Assistant aparece solo un dispositivo llamado **UMBRAL** con: **Timbre**, **Última foto**, **Última llamada**, **No molestar** y **Conexión**.
 
-- **Abrir la puerta** desde Home Assistant requiere activar además **Permitir abrir la puerta**. Entonces aparece una cerradura **Puerta** (la principal) que se vuelve a cerrar sola. Ten en cuenta que cualquiera que pueda usar tu servidor MQTT podrá abrirla: protégelo con contraseña. La conexión no va cifrada, así que úsala solo dentro de tu red.
+- **Abrir la puerta** desde Home Assistant requiere activar además **Permitir abrir la puerta**. Entonces aparece una cerradura con el nombre de tu **puerta principal** que se vuelve a cerrar sola. Ten en cuenta que cualquiera que pueda usar tu servidor MQTT podrá abrirla: protégelo con contraseña. La conexión no va cifrada, así que úsala solo dentro de tu red.
 - **La cámara** se añade directamente en Home Assistant, con la misma dirección que usa la pantalla.
 - **Alexa y Google Home**: se configuran desde Home Assistant.
 - Si desactivas la opción, el dispositivo desaparece de Home Assistant.
@@ -302,7 +311,7 @@ Herramienta: `qvadis-ota status|check|update|os-upgrade|confirm|rollback`.
 
 ## Arquitectura (para desarrolladores)
 
-- **RPi OS Lite** (kernel 6.18 held), kiosco con **cog (WPE WebKit)** sobre **DRM/KMS** (`vc4-kms-v3d`), UI rotada 270° por CSS.
+- **RPi OS Lite** (kernel 6.18 held), kiosco con **cog (WPE WebKit)** sobre **DRM/KMS** (`vc4-kms-v3d`), UI rotada 270° por CSS en vertical (sin rotar en horizontal).
 - **`manager.js`** (Node, sin dependencias, usuario `pi`): backend en `:8080` (HTTP local) y `:8443` (HTTPS remoto). Sirve la UI y la API (puertas por `pigpio`, cámara por `ffmpeg`, tiempo por Open‑Meteo, SIP/estado por Asterisk, OTA, DDNS, push FCM). Config en `/var/lib/qvadis/config.json`.
 - **SIP sin nube**: **Asterisk** (canal **PJSIP**; `noload chan_sip`), panel como endpoint `1000` vía **baresip**, móviles dinámicos vía fichero incluido + grupo de llamada por variable `QV_RING`.
 - **Audio**: intercom local calle↔pantalla por **PulseAudio** con **cancelación de eco** (webrtc) sobre las dos tarjetas C‑Media (calle/pantalla, resueltas por su **puerto USB físico** para que no se intercambien entre arranques); **baresip** comparte ese audio para las llamadas a móviles. Enables de amplificador/micro por GPIO.
@@ -338,6 +347,7 @@ docs/              Documentación, capturas (docs/screenshots/) y logotipo de ma
 - **App Android nativa (UMBRAL)**: **implementada**, en [`android/`](android/) (Kotlin; Linphone SIP‑TLS/SRTP, OkHttp con pinning, FCM, ZXing). Compila con `android/build.sh` (JDK 17 + Gradle portables) → APK `arm64‑v8a`. Backend completo: SIP‑TLS/SRTP, HTTPS con token + pinning (puerta/cámara), push FCM al sonar, datos de emparejamiento por QR (token, huella del cert, puertos, dominio).
 - **QDS (Fermax)**: integración no implementada (requiere el módulo físico).
 - **`liberar.sh` e `install.sh`** se han probado en una pantalla de fábrica real. Aun así, la liberación es de ida: si te equivocas con el WiFi, la pantalla queda sin red.
+- **Orientación horizontal**: el logo de los primeros segundos del arranque (antes de que cargue la interfaz) sale girado, porque se prepara una sola vez para el montaje vertical.
 - **CGNAT**: si tu operador no te da IP pública, el acceso por puertos no funciona; haría falta VPN/malla o un relay (no incluido).
 
 ---

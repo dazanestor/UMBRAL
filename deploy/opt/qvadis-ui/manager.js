@@ -16,6 +16,9 @@ const { AsyncLocalStorage } = require('async_hooks');
 const { execFile, execFileSync, spawn } = require('child_process');
 const crypto = require('crypto');
 const createHA = require('./ha-mqtt');
+// Node 20 da por perdido cada intento de conexion (IPv6/IPv4) a los 250 ms: desde la WiFi de la placa el apreton de manos con
+// servidores como open-meteo tarda mas y TODO fetch fallaba con ETIMEDOUT (buscador de ubicacion del tiempo, push FCM, DDNS...).
+try { require('net').setDefaultAutoSelectFamilyAttemptTimeout(3000); } catch (e) {}
 
 // Robustez: un error inesperado (excepción o promesa rechazada) NO debe tirar el videoportero.
 // Se registra y el proceso sigue en pie (el panel, la puerta y las llamadas siguen funcionando).
@@ -72,10 +75,10 @@ const CFG = {
   micvolume: 85,
   ring: { tone: 'r_Ding_dong', volume: 85 },
   audio: { spkHome: 80, spkStreet: 70, micHome: 90, micStreet: 90 },
-  doors: { aux: { enabled: true, name: 'Puerta auxiliar', type: 'door' } },
+  doors: { front: { name: 'Puerta principal' }, aux: { enabled: true, name: 'Puerta auxiliar' } },
   dnd: { enabled: false, sched: false, from: '23:00', to: '08:00' },
   pin: '1234',
-  screen: { off_after: 60, proximity: true, brightness: 100 },
+  screen: { off_after: 60, proximity: true, brightness: 100, orientation: 'vertical' },   // vertical (480x800 girado) | horizontal (800x480 nativo)
   ota: { enabled: true },
   mobiles: [],
   mqtt: { enabled: false, host: '', port: 1883, user: '', pass: '', door: false, id: '' },   // Home Assistant
@@ -282,11 +285,11 @@ function getWeather() {
     '&hourly=temperature_2m,weather_code' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
     '&timezone=auto&forecast_days=6';
-  return fetch(url).then((r) => r.json()).then((j) => { if (!j || !j.daily) throw new Error('weather'); j.place = w.name; wxCache = j; wxTs = now; wxKey = key; return j; });
+  return fetch(url, { signal: AbortSignal.timeout(15000) }).then((r) => r.json()).then((j) => { if (!j || !j.daily) throw new Error('weather'); j.place = w.name; wxCache = j; wxTs = now; wxKey = key; return j; });
 }
 function geocode(q) {
   const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=6&language=es&format=json';
-  return fetch(url).then((r) => r.json()).then((j) => (j.results || []).map((x) => ({
+  return fetch(url, { signal: AbortSignal.timeout(15000) }).then((r) => r.json()).then((j) => (j.results || []).map((x) => ({
     name: x.name + (x.admin1 ? ', ' + x.admin1 : '') + (x.country ? ' (' + x.country + ')' : ''),
     lat: x.latitude, lon: x.longitude,
   })));
@@ -342,6 +345,9 @@ function pigs(args, cb) {
   execFile('pigs', args.map(String), { timeout: 3000 }, (err) => { if (err) console.error('pigs', args.join(' '), err.message); if (cb) cb(err); });
 }
 
+// Nombres de las puertas (los elige el usuario en Ajustes → Puertas; ya no hay tipo Puerta/Garaje: no lo usaba nada)
+function cleanDoorName(v, def) { const t = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24); return t || def; }
+function doorsInfo() { return { front: { name: cleanDoorName(CFG.doors && CFG.doors.front && CFG.doors.front.name, 'Puerta principal') }, aux: Object.assign({ enabled: true, name: 'Puerta auxiliar' }, CFG.doors && CFG.doors.aux) }; }
 function openDoor(which, cb) {
   if (!Object.prototype.hasOwnProperty.call(DOORS, which)) { if (cb) cb(false); return false; }
   const g = DOORS[which];
@@ -524,6 +530,7 @@ HA = createHA({
     const withPhoto = CALLS.slice().reverse().find((c) => c.photo);
     return { dnd: !!(CFG.dnd && CFG.dnd.enabled), last: CALLS[CALLS.length - 1], photoFile: withPhoto ? path.join(SNAP_DIR, path.basename(withPhoto.photo)) : null };
   },
+  getFront: () => doorsInfo().front.name,
   getAux: () => { const a = CFG.doors && CFG.doors.aux; return a && a.enabled !== false ? String(a.name || 'Puerta auxiliar') : null; },
   openDoor: (which, cb) => openDoor(which, (ok) => { console.log('AUDIT apertura puerta=' + which + ' ok=' + ok + ' origen=homeassistant'); cb(ok); }),
   setDnd: (on) => { CFG.dnd = Object.assign({}, CFG.dnd, { enabled: on }); saveConfig(); },
@@ -938,14 +945,17 @@ function handler(req, res, remote) {
     });
     return;
   }
-  if (u.pathname === '/api/doors') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(CFG.doors)); }
+  if (u.pathname === '/api/doors') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(doorsInfo())); }
   if (u.pathname === '/api/doors/set') {
-    CFG.doors.aux = {
-      enabled: u.searchParams.get('enabled') !== '0',
-      name: (u.searchParams.get('name') || 'Puerta auxiliar').slice(0, 24),
-      type: u.searchParams.get('type') || 'door',
-    };
-    saveConfig(); HA.apply(); res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, doors: CFG.doors }));
+    // cada parametro es opcional: se cambia solo lo que llega (nombre de la principal, y/o activar/nombrar/tipo de la auxiliar)
+    const fn = u.searchParams.get('front_name');
+    if (fn !== null) CFG.doors.front = { name: cleanDoorName(fn, 'Puerta principal') };
+    const en = u.searchParams.get('enabled'), nm = u.searchParams.get('name');
+    if (en !== null || nm !== null) {
+      const a = Object.assign({ enabled: true, name: 'Puerta auxiliar' }, CFG.doors.aux);
+      CFG.doors.aux = { enabled: en !== null ? en !== '0' : a.enabled, name: nm !== null ? cleanDoorName(nm, 'Puerta auxiliar') : a.name };
+    }
+    saveConfig(); HA.apply(); res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, doors: doorsInfo() }));
   }
 
   if (u.pathname === '/api/diag') {
@@ -1108,11 +1118,13 @@ function handler(req, res, remote) {
     if (!/^\d{4}$/.test(nw)) return J({ ok: false, err: 'format' });   // el teclado del panel solo admite 4 digitos (con mas, Ajustes quedaria bloqueado)
     CFG.pin = nw; saveConfig(); return J({ ok: true });
   }
-  if (u.pathname === '/api/screen') { return J(CFG.screen); }
+  if (u.pathname === '/api/screen') { return J(Object.assign({ orientation: 'vertical' }, CFG.screen)); }
   if (u.pathname === '/api/screen/set') {
     const oa = u.searchParams.get('off_after'), px = u.searchParams.get('proximity');
     if (oa != null) CFG.screen.off_after = parseInt(oa) || 0;
     if (px != null) CFG.screen.proximity = px === '1';
+    const ori = u.searchParams.get('orientation');
+    if (ori === 'vertical' || ori === 'horizontal') CFG.screen.orientation = ori;
     saveConfig(); return J({ ok: true, screen: CFG.screen });
   }
   if (u.pathname === '/api/calls') { return J(CALLS.slice(-30).reverse()); }

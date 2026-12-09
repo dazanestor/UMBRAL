@@ -15,7 +15,7 @@ function packet(head, body) {
 }
 
 // opts: getConfig() -> CFG.mqtt, getState() -> {dnd, last, photoFile}, getAux() -> nombre|null,
-//       openDoor('front'|'aux', cb), setDnd(on), version, log
+//       getFront() -> nombre, openDoor('front'|'aux', cb), setDnd(on), version, log
 module.exports = function createHA(opts) {
   const log = opts.log || console.log;
   let sock = null, cur = null, buf = Buffer.alloc(0), up = false, lastRx = 0;
@@ -44,7 +44,7 @@ module.exports = function createHA(opts) {
       ['switch', 'dnd', own('No molestar', { state_topic: topic('dnd'), command_topic: topic('dnd/set') })],
       ['binary_sensor', 'online', { name: 'Conexión', state_topic: topic('status'), payload_on: 'online', payload_off: 'offline', device_class: 'connectivity', entity_category: 'diagnostic' }],
       ...Object.keys(DOOR).map((o) => ['lock', o, doorOn(o)
-        ? own(o === 'door' ? 'Puerta' : cur.aux, { state_topic: topic(o), command_topic: topic(o + '/set') }) : null]),
+        ? own(o === 'door' ? cur.front : cur.aux, { state_topic: topic(o), command_topic: topic(o + '/set') }) : null]),
     ];
   }
   const configTopic = (comp, obj) => PREFIX + '/' + comp + '/' + cur.id + '/' + obj + '/config';
@@ -166,7 +166,7 @@ module.exports = function createHA(opts) {
   // Aplica la configuracion actual (al arrancar y al guardar en Ajustes)
   function apply() {
     const m = opts.getConfig() || {};
-    const next = m.enabled && m.host && m.id ? { id: m.id, host: m.host, port: m.port || 1883, user: m.user || '', pass: m.pass || '', door: !!m.door, aux: m.door && opts.getAux() || null } : null;
+    const next = m.enabled && m.host && m.id ? { id: m.id, host: m.host, port: m.port || 1883, user: m.user || '', pass: m.pass || '', door: !!m.door, front: (opts.getFront && opts.getFront()) || 'Puerta', aux: m.door && opts.getAux() || null } : null;
     if (JSON.stringify(next) === JSON.stringify(cur)) return;
     const moved = cur && next && (cur.host !== next.host || cur.port !== next.port);
     if (cur) stop(!next || moved);

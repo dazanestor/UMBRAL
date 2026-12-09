@@ -89,7 +89,9 @@ body{
 body.no-cam [data-cam] canvas{opacity:0}
 body.no-cam [data-cam] .live,body.no-cam [data-cam] .cam-ts,body.no-cam [data-cam] .cam-label{display:none}
 body.no-cam .camoff{display:flex}
-.camtabs{display:flex;gap:8px}
+.camtabs,.otabs{display:flex;gap:8px}
+.otabs button{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:9px;border-radius:var(--r-sm);font-family:var(--font);font-size:13px;cursor:pointer}
+.otabs button.active{color:var(--fg);border-color:var(--accent-dim);background:var(--surface2)}
 .camtabs button{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--muted);
   padding:9px;border-radius:var(--r-sm);font-family:var(--font);font-size:13px;cursor:pointer}
 #ring-tones{flex-wrap:wrap}
@@ -238,6 +240,7 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
         <span class="cam-label">Puerta principal</span>
       </div>
 
+      <div class="doors">
       <div class="open-row">
         <div class="slide" data-door="principal"><div class="fill"></div><div class="lbl">Desliza para abrir</div>
           <div class="knob"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
@@ -248,6 +251,7 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
       <div id="home-aux" hidden>
         <div class="slide" data-door="auxiliar"><div class="fill"></div><div class="lbl" id="home-aux-label">Desliza para abrir · auxiliar</div>
           <div class="knob"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
+      </div>
       </div>
     </section>
 
@@ -275,15 +279,19 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
     <!-- ======= PUERTAS ======= -->
     <section class="screen" id="s-auxdoor" hidden>
       <div class="subhead"><button onclick="back()">‹ Ajustes</button></div>
-      <h2 class="title">Puerta auxiliar</h2>
+      <h2 class="title">Puertas</h2>
+      <div class="card">
+        <div class="nm" style="font-size:15px">Puerta principal</div>
+        <div class="sub" style="margin:2px 0 10px">El nombre que verás al abrirla y en las llamadas</div>
+        <input class="inp kbd-input" id="front-input" value="Puerta principal" oninput="renameFront(this.value)" maxlength="24">
+      </div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px">
-          <div style="flex:1"><div class="nm" style="font-size:15px">Puerta auxiliar</div><div class="sub">Puerta secundaria · opcional</div></div>
+          <div style="flex:1"><div class="nm" style="font-size:15px">Puerta auxiliar</div><div class="sub">Segunda puerta · opcional</div></div>
           <label class="switch"><input type="checkbox" id="aux-sw" onchange="toggleAux(this.checked)"><span class="tr"></span><span class="kn"></span></label>
         </div>
         <div id="aux-opts" style="margin-top:14px;display:none;flex-direction:column;gap:10px">
-          <input class="inp kbd-input" id="aux-input" value="Puerta auxiliar" oninput="renameAux(this.value)" maxlength="20">
-          <div class="camtabs"><button type="button" class="active" onclick="auxType(this,'Puerta')">Puerta</button><button type="button" onclick="auxType(this,'Garaje')">Garaje</button></div>
+          <input class="inp kbd-input" id="aux-input" value="Puerta auxiliar" oninput="renameAux(this.value)" maxlength="24">
           <div class="sub" style="color:var(--muted)">Al activarla, podrás abrirla desde Inicio.</div>
         </div>
       </div>
@@ -302,7 +310,7 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
         <div class="setrow" onclick="openSub('remote')"><svg class="lead" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>Acceso remoto<span class="val" id="rem-menu-val">—</span></div>
         <div class="setrow" onclick="openSub('ha')"><svg class="lead" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><circle cx="12" cy="14" r="2"/><path d="M12 16v4"/></svg>Home Assistant<span class="val" id="ha-menu-val">—</span></div>
         <div class="setrow" onclick="openSub('mobiles')"><svg class="lead" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Móviles emparejados<span class="arr">›</span></div>
-        <div class="setrow" onclick="openSub('auxdoor')"><svg class="lead" viewBox="0 0 24 24"><path d="M14 3H6v18h8M14 3l4 2v14l-4 2M14 3v18"/></svg>Puerta auxiliar<span class="arr">›</span></div>
+        <div class="setrow" onclick="openSub('auxdoor')"><svg class="lead" viewBox="0 0 24 24"><path d="M14 3H6v18h8M14 3l4 2v14l-4 2M14 3v18"/></svg>Puertas<span class="arr">›</span></div>
         <div class="setrow" onclick="toggleCam()"><svg class="lead" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Cámara en la llamada<span class="val" id="cam-set-val">1 · configurada</span></div>
         <div class="setrow" onclick="openSub('vol')"><svg class="lead" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>Volúmenes<span class="arr">›</span></div>
         <div class="setrow" onclick="openSub('screen')"><svg class="lead" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>Pantalla<span class="val" id="screen-val">1 min</span></div>
@@ -373,6 +381,14 @@ h2.title{font-family:var(--display);font-weight:500;font-size:22px;margin:6px 2p
           <button type="button" onclick="setScreenOff(this,'5 min')">5 min</button>
           <button type="button" onclick="setScreenOff(this,'Nunca')">Nunca</button>
         </div>
+      </div>
+      <div class="card">
+        <div class="sectlabel" style="margin:0 0 12px">Orientación de la pantalla</div>
+        <div class="otabs" id="orient-tabs">
+          <button type="button" data-o="vertical">Vertical</button>
+          <button type="button" data-o="horizontal">Horizontal</button>
+        </div>
+        <div class="sub" style="margin-top:10px">Cambia al instante. Elige «Horizontal» si has instalado la pantalla apaisada.</div>
       </div>
       <div class="card">
         <div class="slider-row"><div class="slider-head"><span>Brillo</span><span class="pct" data-for="v-bri">100%</span></div><input type="range" id="v-bri" min="10" max="100" value="100" oninput="rangeFill(this)"></div>
@@ -585,7 +601,7 @@ initRanges();updateDnd();
 /* ---------- puertas configurables ---------- */
 function toggleAux(on){var o=document.getElementById('aux-opts');if(o)o.style.display=on?'flex':'none';toast(on?'Puerta auxiliar activada':'Puerta auxiliar desactivada');}
 function renameAux(v){}
-function auxType(btn,t){document.querySelectorAll('#aux-opts .camtabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function renameFront(v){}
 
 const MIC_ON_SVG='<path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
 const MIC_OFF_SVG=MIC_ON_SVG+'<path d="M3 3l18 18"/>';
@@ -604,7 +620,7 @@ function toggleMic(b){b.classList.toggle('active');
 let callTimer=null,callSecs=0;
 function ring(){
   if(dndActive()){toast('No molestar · timbre silenciado');return;}
-  document.getElementById('ov-who').textContent='Puerta principal';
+  document.getElementById('ov-who').textContent=window.__frontName||'Puerta principal';
   document.getElementById('ov-st').textContent='Llamada entrante…';
   document.getElementById('ov-incoming').hidden=false;
   document.getElementById('ov-active').hidden=true;
@@ -679,7 +695,7 @@ document.querySelectorAll('.slide').forEach(sl=>{
     knob.style.transition='';fill.style.transition='';
     if(cur>=max-6){sl.classList.add('done');knob.style.left='';fill.style.width='';
       lbl.textContent='Abriendo…';
-      setTimeout(()=>{sl.classList.remove('done');lbl.textContent='Desliza para abrir';},2600);}
+      setTimeout(()=>{sl.classList.remove('done');if(window.qvSetLbl)window.qvSetLbl(lbl,lbl.dataset.name||'',lbl.dataset.cu==='1');else lbl.textContent='Desliza para abrir';},2600);}
     else{knob.style.left='';fill.style.width='';}};
   knob.addEventListener('mousedown',start);knob.addEventListener('touchstart',start,{passive:true});
   window.addEventListener('mousemove',move);window.addEventListener('touchmove',move,{passive:true});
@@ -687,7 +703,7 @@ document.querySelectorAll('.slide').forEach(sl=>{
 });
 
 /* ---------- persistencia (localStorage) ---------- */
-const PKEYS={checks:['dnd-master','dnd-sched','prox-sw','aux-sw','dt-auto'],ranges:['v-bri'],times:['dnd-from','dnd-to'],texts:['aux-input'],tabs:{'screen-off':'#s-screen .camtabs','aux-t':'#aux-opts .camtabs'}};
+const PKEYS={checks:['dnd-master','dnd-sched','prox-sw','aux-sw','dt-auto'],ranges:['v-bri'],times:['dnd-from','dnd-to'],texts:['aux-input'],tabs:{'screen-off':'#s-screen .camtabs'}};
 function saveState(){try{const s={c:{},r:{},tm:{},tx:{},tab:{},cam:camConfigured};PKEYS.checks.forEach(id=>{const e=document.getElementById(id);if(e)s.c[id]=e.checked;});PKEYS.ranges.forEach(id=>{const e=document.getElementById(id);if(e)s.r[id]=e.value;});PKEYS.times.forEach(id=>{const e=document.getElementById(id);if(e)s.tm[id]=e.value;});PKEYS.texts.forEach(id=>{const e=document.getElementById(id);if(e)s.tx[id]=e.value;});for(const k in PKEYS.tabs){const btns=document.querySelectorAll(PKEYS.tabs[k]+' button');let idx=0;btns.forEach((b,i)=>{if(b.classList.contains('active'))idx=i;});s.tab[k]=idx;}localStorage.setItem('qv-panel',JSON.stringify(s));}catch(e){}}
 function loadState(){try{const raw=localStorage.getItem('qv-panel');if(!raw)return;const s=JSON.parse(raw);if(s.c)for(const id in s.c){const e=document.getElementById(id);if(e)e.checked=s.c[id];}if(s.r)for(const id in s.r){const e=document.getElementById(id);if(e)e.value=s.r[id];}if(s.tm)for(const id in s.tm){const e=document.getElementById(id);if(e)e.value=s.tm[id];}if(s.tx)for(const id in s.tx){const e=document.getElementById(id);if(e)e.value=s.tx[id];}if(s.tab)for(const k in s.tab){const sel=PKEYS.tabs[k];if(!sel)continue;const btns=document.querySelectorAll(sel+' button');btns.forEach(b=>b.classList.remove('active'));const b=btns[s.tab[k]];if(b){b.classList.add('active');if(k==='screen-off'){const v=document.getElementById('screen-val');if(v)v.textContent=b.textContent;}}}if(typeof s.cam==='boolean')camConfigured=s.cam;const auxOn=document.getElementById('aux-sw');if(auxOn){var axo=document.getElementById('aux-opts');if(axo)axo.style.display=auxOn.checked?'flex':'none';}const ai=document.getElementById('aux-input');if(ai)renameAux(ai.value);initRanges();updateDnd();applyCamState();}catch(e){}}
 const _dev=document.querySelector('.device');
@@ -713,7 +729,22 @@ let tT;function toast(msg){const t=document.getElementById('toast');t.textConten
   if(bri){ bri.addEventListener('input',function(){ send(bri.value); }); }
 })();
 </script>
-<style id=kiosk-fit>html,body{height:100%}body{padding:0!important;place-items:stretch!important}.device{width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style><script id="qvadis-door-hook">
+<style id=kiosk-fit>html,body{height:100%}body{padding:0!important;place-items:stretch!important}.device{width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style><script id="qvadis-alert">
+(function(){
+  var bar=document.createElement('div'); bar.id='qv-alert'; bar.hidden=true;
+  (document.querySelector('.device')||document.body).appendChild(bar);
+  var bad=0;
+  function check(){
+    fetch('/api/diag',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      var m=[]; if(!(d.wifi&&d.wifi.ssid)) m.push('Sin conexión WiFi'); if(!d.sipPanel) m.push('Sin registro SIP: las llamadas no sonarán');
+      // dos comprobaciones seguidas con fallo (~20 s) para no parpadear mientras se reconecta
+      if(m.length){ bad++; if(bad>=2){ bar.textContent=m.join(' · '); bar.hidden=false; } } else { bad=0; bar.hidden=true; }
+    }).catch(function(){});
+  }
+  check(); setInterval(check,10000);
+})();
+</script>
+<script id="qvadis-door-hook">
 (function(){
   window.openDoor=function(which){
     var di=function(ok){ if(window.toast)toast(ok?(which==='aux'?'Puerta auxiliar abierta':'Puerta abierta'):'No se pudo abrir la puerta'); };
@@ -1050,6 +1081,8 @@ body.cam-on .wx-panel{display:none!important}
 .qv-keyboard .hg-theme-default{background:transparent;padding:0}
 .qv-keyboard .hg-row{margin-bottom:5px}
 .qv-keyboard .hg-button{height:50px;font-size:19px;background:var(--surface2);color:var(--fg);border:1px solid var(--border);border-radius:8px;box-shadow:none}
+.qv-keyboard .hg-button[data-skbtn="{space}"]{flex-grow:5}
+.qv-keyboard .hg-button[data-skbtn="{close}"],.qv-keyboard .hg-button[data-skbtn="{enter}"]{flex-grow:1.3}
 .qv-keyboard .hg-button:active{background:var(--accent);color:#07252a}
 body.kbd-open .modal{align-items:flex-start;padding-top:10px}
 body.kbd-open #wxres{max-height:90px}
@@ -1076,15 +1109,24 @@ body.kbd-open #wxres{max-height:90px}
     },
     layoutName:'default',
     layout:{
-      default:['q w e r t y u i o p','a s d f g h j k l ñ','{shift} z x c v b n m {bksp}','{numbers} {space} {close} {enter}'],
-      shift:['Q W E R T Y U I O P','A S D F G H J K L Ñ','{shift} Z X C V B N M {bksp}','{numbers} {space} {close} {enter}'],
-      numbers:['1 2 3 4 5 6 7 8 9 0','- _ . : / @','{sym} {abc} {space} {close} {enter}'],
+      default:['q w e r t y u i o p','a s d f g h j k l ñ','{shift} z x c v b n m {bksp}','{close} {numbers} {space} {enter}'],
+      shift:['Q W E R T Y U I O P','A S D F G H J K L Ñ','{shift} Z X C V B N M {bksp}','{close} {numbers} {space} {enter}'],
+      numbers:['1 2 3 4 5 6 7 8 9 0','- _ . : / @','{close} {sym} {abc} {space} {enter}'],
       // Simbolos: sin ellos no se pueden escribir claves WiFi ni URLs de camara con parametros (? = & % ...)
-      symbols:['! # $ % & ( ) = ? +','* , ; < > ~ ^ | \\ ¿','[ ] " \' ` € ¡ {bksp}','{numbers} {abc} {space} {close} {enter}']
+      symbols:['! # $ % & ( ) = ? +','* , ; < > ~ ^ | \\ ¿','[ ] " \' ` € ¡ {bksp}','{close} {numbers} {abc} {space} {enter}']
     },
     display:{'{sym}':'#+=','{bksp}':'⌫','{enter}':'OK','{space}':'espacio','{shift}':'⇧','{numbers}':'123','{abc}':'ABC','{close}':'cerrar'}
   });
-  function show(){ cont.classList.add('show'); document.body.classList.add('kbd-open'); }
+  function show(){ cont.classList.add('show'); document.body.classList.add('kbd-open');
+    // El campo se sube por encima del teclado desplazando SOLO la lista de la pantalla actual (scrollIntoView movia tambien el
+    // marco de la interfaz y el menu y el teclado se salian de su sitio)
+    setTimeout(function(){ try{
+      var el=activeInput, sc=el&&el.closest&&el.closest('.screen'); if(!sc)return;
+      var r=el.getBoundingClientRect(), s0=sc.getBoundingClientRect(), kb=cont.getBoundingClientRect().top;
+      if(r.top>=s0.top+4 && r.bottom<=kb-8) return;                       // ya se ve entero
+      var visible=Math.max(60,kb-s0.top);
+      sc.scrollTo({top:Math.max(0,sc.scrollTop+(r.top-s0.top)-(visible-r.height)/2),behavior:'smooth'});
+    }catch(e){} },60); }
   function hide(){ cont.classList.remove('show'); document.body.classList.remove('kbd-open'); if(activeInput){ try{ activeInput.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} } activeInput=null; }
   function submit(){ if(!activeInput)return; var id=activeInput.id, f=activeInput.getAttribute('data-kbd-submit'); hide(); if(id==='wxq'){var b=document.getElementById('wxsearch');if(b)b.click();} else if(id==='camurl'){var s=document.getElementById('camsave');if(s)s.click();} else if(f){var btn=document.getElementById(f);if(btn)btn.click();} }
   document.addEventListener('focusin',function(e){
@@ -1430,19 +1472,26 @@ h2.title{font-size:26px}
   try{ toggleMic=function(b){ b.classList.toggle('active'); var muted=b.classList.contains('active'); var sv=b.querySelector('.ic svg'); if(sv&&typeof MIC_OFF_SVG!=='undefined')sv.innerHTML=muted?MIC_OFF_SVG:MIC_ON_SVG; fetch('/api/call/mute?on='+(muted?1:0)).catch(function(){}); }; }catch(e){}
 
   // 4) Config puerta auxiliar persistente (el relé GPIO26 ya abre por el deslizador)
-  function saveDoors(){ var sw=document.getElementById('aux-sw'); if(!sw)return; var en=sw.checked?1:0; var inp=document.getElementById('aux-input'); var nm=(inp&&inp.value)||'Puerta auxiliar'; var tb=document.querySelector('#aux-opts .camtabs button.active'); var ty=(tb&&/garaje/i.test(tb.textContent))?'garage':'door'; fetch('/api/doors/set?enabled='+en+'&type='+ty+'&name='+encodeURIComponent(nm)).catch(function(){}); }
-  function loadDoors(){ fetch('/api/doors').then(function(r){return r.json();}).then(function(d){ var a=(d&&d.aux)||{}; var on=a.enabled!==false;
+  function saveDoors(){ var sw=document.getElementById('aux-sw'); if(!sw)return; var en=sw.checked?1:0; var inp=document.getElementById('aux-input'); var nm=(inp&&inp.value)||'Puerta auxiliar'; var fi=document.getElementById('front-input'); var fn=(fi&&fi.value)||'Puerta principal'; fetch('/api/doors/set?enabled='+en+'&name='+encodeURIComponent(nm)+'&front_name='+encodeURIComponent(fn)).then(function(){ loadDoors(); }).catch(function(){}); }
+  // "Desliza para abrir" + el nombre de la puerta en su propio elemento (en horizontal va debajo; en vertical, tras un punto)
+  function setLbl(el,name,custom){ el.dataset.name=name||''; el.dataset.cu=custom?'1':''; el.textContent=''; var lt=document.createElement('span'); lt.appendChild(document.createTextNode('Desliza para abrir')); if(name){ var sp=document.createElement('span'); sp.className='dn'+(custom?' cu':''); sp.textContent=name; lt.appendChild(sp); } el.appendChild(lt); }
+  window.qvSetLbl=setLbl;
+  function loadDoors(){ fetch('/api/doors').then(function(r){return r.json();}).then(function(d){ var a=(d&&d.aux)||{}; var on=a.enabled!==false; var fnm=(d&&d.front&&d.front.name)||'Puerta principal'; window.__frontName=fnm;
+    var fin=document.getElementById('front-input'); if(fin&&document.activeElement!==fin)fin.value=fnm;
+    var fl=document.querySelector('#s-home .slide[data-door="principal"] .lbl'); if(fl)setLbl(fl,fnm,fnm!=='Puerta principal');
+    document.querySelectorAll('#s-home .cam-label').forEach(function(n){ n.textContent=fnm; });
     var sw=document.getElementById('aux-sw'); if(sw)sw.checked=on;
     var inp=document.getElementById('aux-input'); if(inp&&document.activeElement!==inp)inp.value=a.name||'Puerta auxiliar';
     var opts=document.getElementById('aux-opts'); if(opts)opts.style.display=on?'flex':'none';
     var ha=document.getElementById('home-aux'); if(ha)ha.hidden=!on;
-    var hal=document.getElementById('home-aux-label'); if(hal)hal.textContent='Desliza para abrir · '+(a.name||'auxiliar');
-    document.querySelectorAll('#aux-opts .camtabs button').forEach(function(b){ b.classList.toggle('active', (a.type==='garage')?/garaje/i.test(b.textContent):/puerta/i.test(b.textContent)); });
+    var sh=document.getElementById('s-home'); if(sh)sh.classList.toggle('two-doors',on);
+    var hal=document.getElementById('home-aux-label'); if(hal)setLbl(hal,a.name||'auxiliar');
   }); }
   try{
     toggleAux=function(on){ var opts=document.getElementById('aux-opts'); if(opts)opts.style.display=on?'flex':'none'; saveDoors(); };
-    renameAux=function(v){ saveDoors(); };
-    auxType=function(btn){ document.querySelectorAll('#aux-opts .camtabs button').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active'); saveDoors(); };
+    var _t=null, later=function(){ clearTimeout(_t); _t=setTimeout(saveDoors,700); };   // al teclear, se guarda al pararse un momento
+    renameAux=function(v){ later(); };
+    renameFront=function(v){ later(); };
   }catch(e){}
 
   // 5) Limpiar restos fantasma de WiFi (redes falsas + compartir contraseña) del DOM
@@ -1635,6 +1684,7 @@ h2.title{font-size:26px}
   function onHome(){ var h = document.getElementById('s-home'); return h && !h.hidden; }
   function callOpen(){ var c = document.getElementById('ov-call'); return c && !c.hidden; }
   function goHome(){
+    if (document.body.classList.contains('kbd-open')) { reset(); return; }   // escribiendo: no se sale a Inicio
     if (onHome() || callOpen()) return;         // no molestar si ya está en Inicio o hay llamada
     try { if (window.go) window.go('home'); else if (window.showScreen) window.showScreen('s-home','home'); } catch(e){}
   }
@@ -1885,6 +1935,20 @@ h2.title{font-size:26px}
   load(); setInterval(function(){ var v=vis(); if(v){ if(!was){ dirty=false; el('ha-msg').textContent=''; } load(); } was=v; },2000);
 })();
 </script>
+<script id="qvadis-orient">
+(function(){
+  /* Orientacion: vertical (480x800 girado por index.html) u horizontal (800x480 nativo). Se guarda en la placa */
+  function mark(o){ document.querySelectorAll('#orient-tabs button').forEach(function(b){ b.classList.toggle('active', b.dataset.o===o); }); }
+  function apply(o){ try{ if(window.parent&&window.parent!==window&&window.parent.qvSetOrientation) window.parent.qvSetOrientation(o); }catch(e){} mark(o); }
+  fetch('/api/screen').then(function(r){return r.json();}).then(function(s){ mark(s.orientation||'vertical'); }).catch(function(){});
+  document.querySelectorAll('#orient-tabs button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var o=b.dataset.o; apply(o);
+      fetch('/api/screen/set?orientation='+o).then(function(r){return r.json();}).then(function(j){ if(!j.ok&&window.toast)toast('No se pudo guardar'); }).catch(function(){ if(window.toast)toast('No se pudo guardar'); });
+    });
+  });
+})();
+</script>
 <script id="qvadis-audio-js">
 (function(){
   function setSlider(id,v){ if(v==null)return; var e=document.getElementById(id); if(e&&document.activeElement!==e){ e.value=v; if(window.rangeFill)rangeFill(e); } }
@@ -1920,6 +1984,76 @@ h2.title{font-size:26px}
   fill(); setInterval(function(){ if(vis('s-vol'))fill(); },5000);
 })();
 </script>
+<style id="qv-landscape">
+/* Sin iconos de SIP y WiFi en ninguna pantalla */
+.statusbar{display:none!important}
+/* Aviso rojo superpuesto arriba cuando falta la WiFi o el registro SIP (vertical y horizontal) */
+#qv-alert{position:absolute;top:0;left:0;right:0;z-index:60;background:#d93a3a;color:#fff;font-weight:600;font-size:14px;line-height:1.2;text-align:center;padding:7px 12px;box-shadow:0 2px 12px rgba(0,0,0,.55);pointer-events:none}
+#qv-alert[hidden]{display:none}
+/* Aperturas (vertical y horizontal): los deslizadores con el mismo ancho y, a su derecha, el boton de llamada, que con dos
+   puertas se estira hasta ocupar el alto de los dos */
+.doors{display:grid;grid-template-columns:minmax(0,1fr) 64px;column-gap:12px;row-gap:10px;flex:none}
+.doors .open-row,.doors #home-aux:not([hidden]){display:contents}
+.doors .open-row .slide{grid-column:1;grid-row:1}
+.doors #home-aux .slide{grid-column:1;grid-row:2}
+.doors .talk-btn{grid-column:2;grid-row:1;width:auto;height:auto;align-self:stretch;justify-self:stretch;border-radius:32px}
+#s-home.two-doors .doors .talk-btn{grid-row:1 / span 2}
+.slide .lbl .dn::before{content:' · '}
+/* en vertical la principal solo lleva su nombre si el usuario lo ha cambiado (el boton de llamada le quita ancho) */
+.slide[data-door="principal"] .lbl .dn:not(.cu){display:none}
+/* El PIN de Ajustes ocupa TODA la pantalla (vertical y horizontal): sin las franjas que dejaba el alto maximo de los cuadros */
+#pinmodal{background:var(--bg,#0e1116)}
+#pinmodal .box{max-height:none!important;height:100%!important;border-radius:0}
+/* ===== Modo horizontal (pantalla 800x480 sin girar): menu a la izquierda y contenido repartido en columnas ===== */
+@media (min-aspect-ratio:3/2){
+  .device{display:grid!important;grid-template-columns:92px 1fr;grid-template-rows:auto 1fr}
+  .modal,.overlay{grid-area:1 / 1 / -1 / -1}   /* cubren toda la pantalla, tambien el menu */
+  .nav{grid-column:1;grid-row:1 / span 2;flex-direction:column;border-top:0;border-right:1px solid var(--border)}
+  .nav button{flex:1;justify-content:center;padding:4px 0}
+  .statusbar{grid-column:2;grid-row:1;padding:6px 16px 0}
+  .screens{grid-column:2;grid-row:2;min-height:0}
+  .screen{padding:2px 16px 12px;gap:10px}
+  .title{margin:2px 0 0}
+  /* Inicio: el espacio se divide en dos mitades. Izquierda: hora, tiempo y, abajo, aperturas y llamada.
+     Derecha: la camara (o la prevision del tiempo si no hay camara) a todo el alto. */
+  #s-home{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1.3fr);grid-template-rows:auto auto 1fr auto;column-gap:16px;row-gap:10px;align-content:stretch}
+  #s-home > :nth-child(1){grid-column:1 / span 2;grid-row:1}
+  #s-home > :nth-child(2){grid-column:1 / span 2;grid-row:2}
+  #s-home > :nth-child(3){grid-column:3;grid-row:1 / -1;height:auto;min-height:0;min-width:0;width:100%;aspect-ratio:auto!important;overflow:hidden;align-self:stretch}
+  #s-home > :nth-child(3) canvas{width:100%;height:100%;object-fit:cover}
+  #s-home > .doors{grid-column:1 / span 2;grid-row:4;grid-template-columns:minmax(0,1fr) 72px;column-gap:16px}
+  #s-home .slide{width:auto}
+  .slider-row{padding:6px 0}
+  #s-home .slide .lbl{font-size:13px;line-height:1.25;padding-left:46px;padding-right:8px;text-align:center}
+  #s-home .slide .lbl .dn{display:block!important;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #s-home .slide .lbl .dn::before{content:''}
+  /* Actividad: una sola lista a todo el ancho, con las fotos mas grandes (se aprovecha lo apaisado) */
+  #phone-recents .row{padding-block:9px}
+  #phone-recents .row img{width:68px!important;height:52px!important;border-radius:10px!important}
+  /* Ajustes y sus submenus: una sola columna, sin partir y con el tamano normal (se desplaza con el dedo). La barra de estado
+     (SIP/WiFi) va en el menu lateral para ganar alto */
+  .screens{grid-row:1 / span 2}
+  .screen{padding-top:8px}
+  /* PIN: titulo y puntos a la izquierda, teclado a la derecha */
+  #pinmodal{background:var(--bg,#0e1116)}
+  #pinmodal .box{max-height:none!important;height:100%!important;border-radius:0;display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:1fr auto auto auto 1fr;column-gap:24px;padding:12px 24px}
+  #pinmodal .box > h3{grid-column:1;grid-row:2;margin:0}
+  #pinmodal .box > p{grid-column:1;grid-row:3;margin:6px 0 14px}
+  #pinmodal .box > .pin-dots{grid-column:1;grid-row:4}
+  #pinmodal .box > .keypad{grid-column:2;grid-row:1 / -1;align-self:center;gap:8px}
+  #pinmodal .keypad button{height:60px;font-size:24px}
+  /* QR de emparejamiento: el codigo a la izquierda y el texto y los botones a la derecha (apaisado no cabe en vertical) */
+  #qr .box{max-width:640px;width:92%;display:grid;grid-template-columns:auto 1fr;column-gap:22px;text-align:left;align-items:center;padding:18px 22px}
+  #qr .box > h3{grid-column:2;grid-row:1;margin:0 0 4px}
+  #qr .box > p{grid-column:2;grid-row:2;margin:0 0 10px}
+  #qr .box > .qr{grid-column:1;grid-row:1 / span 4;width:280px;height:280px;max-width:none;max-height:none;margin:0}
+  #qr .box > .btn{grid-column:2;margin-top:8px}
+  /* Teclado en pantalla mas bajo para no tapar medio panel */
+  .qv-keyboard .hg-button{height:44px;font-size:18px}
+  .qv-keyboard .hg-row{margin-bottom:4px}
+  body.kbd-open .screen{padding-bottom:240px}
+}
+</style>
 </body></html>
 
 

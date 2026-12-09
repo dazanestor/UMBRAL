@@ -1,4 +1,4 @@
-1467e7f1db65d4474a2d7f693abb00824937cd7d42855c7e8de44576ce6ca5db  VERSION
+bd9662920bf567a2a44152f92477b04244f1863d1cc8ca589b6e31ad23d513da  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -35,10 +35,10 @@ a795be35ce49b84ae339bc18cb2eb5b0350f1a1574cc475040dbafa3f0a17bbf  deploy/etc/wpa
 5454f9422f7250e81b06246b636613389f7de32d03ba9c9d0e75e1728a9679eb  deploy/opt/qvadis-ui/audio-aec-up.sh
 52dd5af21fc4c37d74fe640a3c86473b88ac90a31d9f53b2aa66b111468c8188  deploy/opt/qvadis-ui/audio-gpio-on.sh
 570e522d7d1f43e74baeff7e4f7d030057e0b19804882dee22c97b2114998db4  deploy/opt/qvadis-ui/audio-on.sh
-1f15dae95db030ee1163d5df8998b655fa44d9d589c7c8c045270a73d8d687c7  deploy/opt/qvadis-ui/ha-mqtt.js
+a21658b498ddc52d7fcd5a57c252f8dd92af413e44656c657152f1c5211c30cf  deploy/opt/qvadis-ui/ha-mqtt.js
 4287285f77829e20b51c9cbf1b09f81dda54bc35dacb07e2098f8752d0254c15  deploy/opt/qvadis-ui/intercom-off.sh
 cde6395054184bfb872cd953b0c926cdd28a736902c7358ca5bfc36885d82d9b  deploy/opt/qvadis-ui/intercom-on.sh
-36c35d0659727a3e1a671bdb20dda4f1c83735914de26e73580599d2f93d9b35  deploy/opt/qvadis-ui/manager.js
+5477301741beb8e8f5298288b28b31cf9c5e1bcb8fa6193f63491c6650efed11  deploy/opt/qvadis-ui/manager.js
 3ef310ea6ede0b5b012c10c141b8663aa2e94d5a02929904add1d07a935a2e7d  deploy/opt/qvadis-ui/sounds/LICENCIAS.txt
 4670c3fafce6d7c3e279418767ccf58fa89bebf4f32bd79eb91865afaebc00ab  deploy/opt/qvadis-ui/sounds/r_Antiguo.wav
 b32f4f17f02886c67480be9309a2b79c644536c93318eda06bf0c9eab6af59ba  deploy/opt/qvadis-ui/sounds/r_Ding_dong.wav
@@ -49,8 +49,8 @@ e4522f05c673a67a7e10368113fb019e21c659eda323b952e2ebd2cf6e71a4c1  deploy/opt/qva
 5828b300a8bd2d320f8014edcf48b5465175572108c3a40838718f8bb1ecd27e  deploy/opt/qvadis-ui/sounds/r_Tres_notas.wav
 0c0945efa9ba93141e834ed61a2450a2755627e3485fecf67ba2cb5c3a985709  deploy/opt/qvadis-ui/sounds/r_Westminster.wav
 11f74c11d3489141462dec3e990397494d3cd354ff5fd0a9590e7eb7868e165c  deploy/opt/qvadis-ui/sounds/ring.wav
-c0d2157a3c997837fac77c4ba967fee2aa3092f5774e05e5ec3dfcd756fc36e2  deploy/opt/qvadis-ui/www/app.html
-fb88e9c9a53c2bbdc03effb45e8c023723c7a8205acb8396d329982d4bc0d67b  deploy/opt/qvadis-ui/www/index.html
+ad24567868503305346096aaec598b0fdad9cf3b07293a505d4a4959a598695b  deploy/opt/qvadis-ui/www/app.html
+cd2a671fe6c17b010b36766e602299fc60f819d6e214f26026e8af473ecdbf09  deploy/opt/qvadis-ui/www/index.html
 3b7e4674ab4475e8b748e5f1f9da9e2bc48769ad7e856f1d4a68997014f94eca  deploy/opt/qvadis-ui/www/vendor/simple-keyboard.css
 cc008a4b8531ef776eaa06550494134f16947e6e0c6e8701f9bf70c65dd0e46d  deploy/opt/qvadis-ui/www/vendor/simple-keyboard.js
 84a19271ea8afd6cc2cb2a507f11b0aaa9c7bd766afe0fd0685193e42ee05958  deploy/root/.baresip/accounts

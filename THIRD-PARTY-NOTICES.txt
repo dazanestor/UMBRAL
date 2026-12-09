@@ -57,6 +57,16 @@ Software que install.sh descarga con apt de los repositorios de Debian / Raspber
   FFmpeg (LGPL-2.1+ / GPL-2+ segun la compilacion de Debian), Node.js (MIT),
   PulseAudio (LGPL-2.1+), pigpio (dominio publico / Unlicense).
 
+Tonos de llamada (deploy/opt/qvadis-ui/sounds/)
+-----------------------------------------------
+Retocados: volumen igualado, silencio inicial recortado y duración máxima de 8 s.
+- Ding dong (r_Ding_dong) y Antiguo (r_Antiguo) ........ Dominio público (Wikimedia Commons:
+  Doorbell-cheap-dingdong.ogg y Doorbell-old-tring.ogg)
+- Mecánico, Electrónico y Puerta (r_Mecanico, r_Electronico, r_Puerta) ... CC0 (Wikimedia Commons:
+  Mechanical_doorbel.ogg, Electronic_doorbell.ogg y Sound_Effect_-_Door_Bell.ogg)
+- Suave, Westminster y Tres notas ...................... Generados para este proyecto, sin restricciones
+(El detalle de cada origen está también en sounds/LICENCIAS.txt.)
+
 Resto del proyecto
 ------------------
 Todo lo que está fuera de android/ se publica bajo PolyForm Noncommercial
