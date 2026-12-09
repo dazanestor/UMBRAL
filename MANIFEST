@@ -1,4 +1,4 @@
-7db31cb3113371ca9f3119542a0674f7747b4653b0dac2ebbd0e1dd8d7a0710d  VERSION
+76a82421f604c772e91b4a5a441ddfd293547084e21b1600e77211e168883c56  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -53,7 +53,7 @@ e4522f05c673a67a7e10368113fb019e21c659eda323b952e2ebd2cf6e71a4c1  deploy/opt/qva
 5828b300a8bd2d320f8014edcf48b5465175572108c3a40838718f8bb1ecd27e  deploy/opt/qvadis-ui/sounds/r_Tres_notas.wav
 0c0945efa9ba93141e834ed61a2450a2755627e3485fecf67ba2cb5c3a985709  deploy/opt/qvadis-ui/sounds/r_Westminster.wav
 11f74c11d3489141462dec3e990397494d3cd354ff5fd0a9590e7eb7868e165c  deploy/opt/qvadis-ui/sounds/ring.wav
-6ee716aef6eaac5ffc7b929ee41d150352a147639551e12ca15d8fbc5f492aac  deploy/opt/qvadis-ui/www/app.html
+72b43253508b1a83bcef8b414d8d2d785729d975abb246a6a8da90848936ee8c  deploy/opt/qvadis-ui/www/app.html
 cd2a671fe6c17b010b36766e602299fc60f819d6e214f26026e8af473ecdbf09  deploy/opt/qvadis-ui/www/index.html
 3b7e4674ab4475e8b748e5f1f9da9e2bc48769ad7e856f1d4a68997014f94eca  deploy/opt/qvadis-ui/www/vendor/simple-keyboard.css
 cc008a4b8531ef776eaa06550494134f16947e6e0c6e8701f9bf70c65dd0e46d  deploy/opt/qvadis-ui/www/vendor/simple-keyboard.js

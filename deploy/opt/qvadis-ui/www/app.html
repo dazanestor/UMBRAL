@@ -738,7 +738,7 @@ let tT;function toast(msg){const t=document.getElementById('toast');t.textConten
     fetch('/api/diag',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
       var m=[]; if(!(d.wifi&&d.wifi.ssid)) m.push('Sin conexión WiFi'); if(!d.sipPanel) m.push('Sin registro SIP: las llamadas no sonarán');
       // dos comprobaciones seguidas con fallo (~20 s) para no parpadear mientras se reconecta
-      if(m.length){ bad++; if(bad>=2){ bar.textContent=m.join(' · '); bar.hidden=false; } } else { bad=0; bar.hidden=true; }
+      if(m.length){ bad++; if(bad>=2){ bar.textContent=m.join(' · '); bar.hidden=false; document.body.classList.add('qv-alert-on'); } } else { bad=0; bar.hidden=true; document.body.classList.remove('qv-alert-on'); }
     }).catch(function(){});
   }
   check(); setInterval(check,10000);
@@ -1996,6 +1996,8 @@ h2.title{font-size:26px}
 /* Aviso rojo superpuesto arriba cuando falta la WiFi o el registro SIP (vertical y horizontal) */
 #qv-alert{position:absolute;top:0;left:0;right:0;z-index:60;background:#d93a3a;color:#fff;font-weight:600;font-size:14px;line-height:1.2;text-align:center;padding:7px 12px;box-shadow:0 2px 12px rgba(0,0,0,.55);pointer-events:none}
 #qv-alert[hidden]{display:none}
+/* con el aviso visible el contenido baja su alto, para no tapar el "‹ Ajustes" ni el titulo de cada pantalla */
+body.qv-alert-on .screens{margin-top:31px}
 /* Aperturas (vertical y horizontal): los deslizadores con el mismo ancho y, a su derecha, el boton de llamada, que con dos
    puertas se estira hasta ocupar el alto de los dos */
 .doors{display:grid;grid-template-columns:minmax(0,1fr) 64px;column-gap:12px;row-gap:10px;flex:none}
