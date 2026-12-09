@@ -1680,7 +1680,9 @@ h2.title{font-size:26px}
 <script id="qvadis-idlehome">
 (function(){
   // El panel vuelve a Inicio tras un rato sin tocar (no deja Ajustes/Actividad abiertos siempre).
-  var IDLE_MS = 60000, t = null;
+  // Ajustes y sus pantallas tienen mas margen (se lee y se escribe despacio); Actividad, menos.
+  var IDLE_MS = 60000, IDLE_SET_MS = 120000, t = null;
+  function idleMs(){ var a = document.getElementById('s-phone'); return (a && !a.hidden) ? IDLE_MS : IDLE_SET_MS; }
   function onHome(){ var h = document.getElementById('s-home'); return h && !h.hidden; }
   function callOpen(){ var c = document.getElementById('ov-call'); return c && !c.hidden; }
   function goHome(){
@@ -1688,8 +1690,9 @@ h2.title{font-size:26px}
     if (onHome() || callOpen()) return;         // no molestar si ya está en Inicio o hay llamada
     try { if (window.go) window.go('home'); else if (window.showScreen) window.showScreen('s-home','home'); } catch(e){}
   }
-  function reset(){ if (t) clearTimeout(t); t = setTimeout(goHome, IDLE_MS); }
-  ['pointerdown','touchstart','keydown','click'].forEach(function(ev){
+  function reset(){ if (t) clearTimeout(t); t = setTimeout(goHome, idleMs()); }
+  // tambien cuenta desplazar listas, arrastrar y escribir: no solo pulsar
+  ['pointerdown','pointermove','touchstart','touchmove','scroll','wheel','input','change','keydown','click'].forEach(function(ev){
     document.addEventListener(ev, reset, true);
   });
   reset();
