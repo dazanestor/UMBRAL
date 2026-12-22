@@ -23,7 +23,7 @@ module.exports = function createHA(opts) {
   const relock = {};
   let status = { state: 'off', error: '' };
 
-  const topic = (t) => cur.id + '/' + t;
+  const topic = (t) => (cur ? cur.id : '') + '/' + t;   // sin HA activo cur es null (publish ya lo descarta)
   const send = (b) => { if (sock && !sock.destroyed) sock.write(b); };
   const publish = (t, payload, retain) => {
     if (!up) return;

@@ -1,4 +1,4 @@
-76a82421f604c772e91b4a5a441ddfd293547084e21b1600e77211e168883c56  VERSION
+5e6371fc7dd11490825f5b5f91a91e181cfd447b584df98bbf4f1cbbda3c6447  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -39,7 +39,7 @@ a795be35ce49b84ae339bc18cb2eb5b0350f1a1574cc475040dbafa3f0a17bbf  deploy/etc/wpa
 5454f9422f7250e81b06246b636613389f7de32d03ba9c9d0e75e1728a9679eb  deploy/opt/qvadis-ui/audio-aec-up.sh
 52dd5af21fc4c37d74fe640a3c86473b88ac90a31d9f53b2aa66b111468c8188  deploy/opt/qvadis-ui/audio-gpio-on.sh
 570e522d7d1f43e74baeff7e4f7d030057e0b19804882dee22c97b2114998db4  deploy/opt/qvadis-ui/audio-on.sh
-a21658b498ddc52d7fcd5a57c252f8dd92af413e44656c657152f1c5211c30cf  deploy/opt/qvadis-ui/ha-mqtt.js
+67c69df556582328fbd0ae0aba53d47656ce2f33b256dd70b1085818db919469  deploy/opt/qvadis-ui/ha-mqtt.js
 4287285f77829e20b51c9cbf1b09f81dda54bc35dacb07e2098f8752d0254c15  deploy/opt/qvadis-ui/intercom-off.sh
 cde6395054184bfb872cd953b0c926cdd28a736902c7358ca5bfc36885d82d9b  deploy/opt/qvadis-ui/intercom-on.sh
 5477301741beb8e8f5298288b28b31cf9c5e1bcb8fa6193f63491c6650efed11  deploy/opt/qvadis-ui/manager.js
