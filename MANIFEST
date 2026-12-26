@@ -1,4 +1,4 @@
-9a5d49707c981d596e7ace95df8e0880adb0ec6e483b0ea6bb42d908055257a3  VERSION
+4c17c17812b9aa2dc67aa30f12a3ef469d2bd40f89709e70a6534a38f228f951  VERSION
 f1abe85a9fc4e8d5513d30f6cc2761bf493ab0b255734d668a26ca5090ef5d95  deploy/boot/firmware/cmdline.txt
 a7237edf5849f74c73a8abf9cdb5522faabd7c7d37f54319a6ba82ea91a20b50  deploy/boot/firmware/config.txt
 b5d99a073e6902e86e1799a98f034ef38e1adecc5287617b0b11a6f0dc0e9195  deploy/boot/firmware/overlays/goodix-qv.dtbo
@@ -34,6 +34,7 @@ e83feedc8db3ffc028bf2a8d2f28e52781194e1ef6f90f4d12733ca73128bc87  deploy/etc/sys
 bef4194e42b29a987d8aa8a83a38496b45805555871c57f0bf2e6ef2c05f32ff  deploy/etc/systemd/system/qvadis-wifi-reset.service
 81888d43d339dfadfcdfa5361d5c57e1fab05241408ed88d363bd283a199d8d2  deploy/etc/systemd/system/qvadis-wifi-reset.timer
 db923cdc901c1a6b291853a525dc7d68da5f3193d7110e3d7d58261a6f627cd7  deploy/etc/systemd/system/wpa_supplicant@.service.d/qvadis-early.conf
+490add5a9cdab63521bbeb0d4c07b28c9aa17a13c0ef40846eb98e73ab4bd7e7  deploy/etc/tmpfiles.d/qvadis-perms.conf
 7000e1b5ed09113078de4172f3ee1ddbfccd118b64e0df66a1b2cb0a404d8f64  deploy/etc/tmpfiles.d/qvadis-usb.conf
 562f904d938423aad29dd06691b79574cc9e401196f4763a2c191e7f2ef57f75  deploy/etc/udev/rules.d/90-qvadis-usb-power.rules
 a795be35ce49b84ae339bc18cb2eb5b0350f1a1574cc475040dbafa3f0a17bbf  deploy/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
