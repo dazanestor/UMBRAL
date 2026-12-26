@@ -122,6 +122,35 @@ const MOBILES_PJSIP = '/var/lib/qvadis/pjsip_mobiles.conf';
 const MOBILES_GLOBALS = '/var/lib/qvadis/globals.conf';
 function genSecret() { return crypto.randomBytes(12).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 14); }
 function nextMobileExt() { let n = 1001; const used = new Set((CFG.mobiles || []).map((x) => +x.ext)); while (used.has(n)) n++; return String(n); }
+// Con movil conectado por el dominio, el SIP debe anunciar la direccion publica (no la de la LAN): si no, la app abre
+// una conexion TLS nueva para contestar a cada OPTIONS. La IP es dinamica: se sigue la resolucion del dominio.
+let sipNat = null;
+function sipNatBlock() {
+  if (sipNat === null) { // al arrancar se conserva lo ya escrito: sin cambios no hay que reiniciar Asterisk
+    const old = String(readFileSafe(MOBILES_PJSIP) || ''), i = old.indexOf('\n[transport-tls](+)');
+    sipNat = i < 0 ? '' : old.slice(i);
+  }
+  return sipNat;
+}
+function privateIp(ip) { return /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip); }
+function setSipNat(block) {
+  if (block === sipNatBlock()) return;
+  sipNat = block;
+  console.log('SIP: direccion publica actualizada -> reinicio de Asterisk');
+  writeMobilesConfig();
+  ast('core restart when convenient'); // los transportes no se recargan en caliente
+}
+function updateSipNat() {
+  const domain = (CFG.remote && CFG.remote.domain) || '';
+  if (!domain || !(CFG.mobiles || []).length) return setSipNat('');
+  require('dns').lookup(domain, { family: 4 }, (err, ip) => {
+    const lans = [].concat(...Object.values(require('os').networkInterfaces())).filter((a) => a && a.family === 'IPv4' && !a.internal);
+    if (err || !lans.length) return;   // sin red o sin DNS: se deja como estaba
+    if (privateIp(ip)) return setSipNat('');
+    setSipNat('\n[transport-tls](+)\nlocal_net=127.0.0.0/8\n' + lans.map((a) => 'local_net=' + a.address + '/' + a.netmask + '\n').join('') +
+      'external_signaling_address=' + ip + '\nexternal_signaling_port=5061\n');
+  });
+}
 function writeMobilesConfig() {
   const m = CFG.mobiles || [];
   let pj = '; Qvadis - moviles dinamicos (generado por el manager; NO editar a mano)\n';
@@ -130,6 +159,7 @@ function writeMobilesConfig() {
     pj += `[${x.ext}]\ntype=auth\nauth_type=userpass\nusername=${x.ext}\npassword=${x.secret}\n`;
     pj += `[${x.ext}]\ntype=aor\nmax_contacts=1\nremove_existing=yes\nremove_unavailable=yes\nqualify_frequency=30\n`;
   });
+  pj += sipNatBlock();
   const ring = ['PJSIP/1000'].concat(m.map((x) => 'PJSIP/' + x.ext)).join('&');
   try { atomicWrite(MOBILES_PJSIP, pj); } catch (e) { console.error('mobiles pjsip', e.message); }
   try { atomicWrite(MOBILES_GLOBALS, 'QV_RING=' + ring + '\n'); } catch (e) {}
@@ -1240,6 +1270,8 @@ server.listen(PORT, '127.0.0.1', () => {
   // DDNS / IP pública: al arrancar y cada 5 min
   updateDdns();
   setInterval(updateDdns, 5 * 60 * 1000);
+  updateSipNat();
+  setInterval(updateSipNat, 60 * 1000);
   // Auto-check OTA en segundo plano (no bloquea el arranque): a los 40s y luego cada 12h
   const otaCheck = () => { if (CFG.ota && CFG.ota.enabled === false) return; execFile('sudo', ['-n', '/usr/local/sbin/qvadis-ota', 'check'], { timeout: 25000 }, (e, o) => {
     const t = String(o || ''); const m = /local=(\S+)\s+remota=(\S+)/.exec(t);

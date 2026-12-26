@@ -1,0 +1,13 @@
+# La regla del paquete asterisk no incluye messages.log (lo usa fail2ban) y creceria sin limite.
+/var/log/asterisk/messages.log {
+	weekly
+	rotate 4
+	compress
+	delaycompress
+	missingok
+	notifempty
+	create 0644 asterisk asterisk
+	postrotate
+		/usr/sbin/asterisk -rx 'logger reload' > /dev/null 2>&1 || true
+	endscript
+}
